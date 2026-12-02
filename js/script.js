@@ -7,6 +7,7 @@
   'use strict';
 
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
 
   /* ---------- Helpers ---------- */
   const $ = (sel, ctx = document) => ctx.querySelector(sel);
@@ -105,7 +106,9 @@
 
   /* ---------- Galaxy background ---------- */
   (function createGalaxyBackground() {
+    if (isCoarsePointer) return;
     const skills = $('#skills');
+    if (!skills) return;
     const container = document.createElement('div');
     container.className = 'stars';
 
@@ -264,7 +267,7 @@
   }
 
   function startOrbits() {
-    if (orbitsRunning || prefersReducedMotion) return;
+    if (orbitsRunning || prefersReducedMotion || isCoarsePointer) return;
     orbitsRunning = true;
     animId = requestAnimationFrame(animatePlanets);
   }
@@ -474,7 +477,6 @@
   /* ---------- Hero brush reveal (masked shot follows the cursor) ---------- */
   /* Disabled on touch/coarse pointers: pointermove fires during scroll and
      repaints the masked hero, causing jank on phones. */
-  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const heroSection = $('#hero');
   if (!isCoarsePointer && heroSection && $('.hero-bg', heroSection)) {
     const trackBrush = (e) => {

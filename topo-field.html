@@ -16,8 +16,7 @@
         if (window.matchMedia('(pointer: coarse)').matches) {
             canvas.style.display = 'none';
             document.body.style.background = '#050309';
-            return;
-        }
+        } else {
         const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false });
 
         if (gl) {
@@ -139,6 +138,7 @@
                 if (e.data.type === 'topo-pause') { running = false; }
                 else if (e.data.type === 'topo-resume') { if (!running) { running = true; requestAnimationFrame(render); } }
             });
+        }
         }
     </script>
 </body>
