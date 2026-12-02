@@ -447,7 +447,12 @@
   function animateCounter(element) {
     if (element.dataset.done) return;
     element.dataset.done = '1';
-    const target = parseInt(element.dataset.target, 10);
+    let target = parseInt(element.dataset.target, 10);
+    // Auto-counting years since a start year (e.g. 2024 -> current year).
+    if (element.dataset.since) {
+      const since = parseInt(element.dataset.since, 10);
+      target = Math.max(1, new Date().getFullYear() - since);
+    }
     const duration = 1500;
     const step = Math.ceil(target / (duration / 16));
     let current = 0;
