@@ -3383,3 +3383,44 @@ h1, h2, h3, h4,
   }
 }
 
+
+/* ---------- Certificate protection (deterrents) ---------- */
+.cert-protect { position: relative; display: inline-block; }
+.cert-protect img {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+  -khtml-user-drag: none;
+  -moz-user-select: none;
+  -ms-user-select: none;
+  pointer-events: none;
+}
+.cert-watermark {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    -30deg,
+    transparent 0 120px,
+    rgba(255, 255, 255, 0.06) 120px 121px
+  );
+  mix-blend-mode: overlay;
+}
+.cert-watermark::before {
+  content: "CONFIDENTIAL · Moody Harold";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-30deg);
+  font-size: clamp(1.2rem, 3vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: rgba(255, 255, 255, 0.18);
+  white-space: nowrap;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+@media print {
+  .cert-modal, .cert-modal * { display: none !important; }
+}

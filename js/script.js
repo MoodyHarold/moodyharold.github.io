@@ -791,6 +791,19 @@
       });
     });
     if (certClose) certClose.addEventListener('click', closeCert);
+    // Deterrents against saving/copying the certificate image.
+    const blockEvent = e => { e.preventDefault(); return false; };
+    [certModal, certImage, $('#certBody')].forEach(el => {
+      if (el) el.addEventListener('contextmenu', blockEvent);
+    });
+    if (certImage) {
+      certImage.addEventListener('dragstart', blockEvent);
+      certImage.addEventListener('copy', blockEvent);
+      certImage.addEventListener('mousedown', e => { if (e.button === 2) blockEvent(e); });
+    }
+    document.addEventListener('copy', e => {
+      if (!certModal.hidden && certModal.contains(e.target)) blockEvent(e);
+    });
     certModal.addEventListener('click', e => {
       if (e.target === certModal) closeCert();
     });

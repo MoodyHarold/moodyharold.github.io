@@ -359,8 +359,11 @@
         <span id="certTitle">Computer Science Degree — Certificate</span>
         <button type="button" class="cert-modal-close" aria-label="Close certificate">&times;</button>
       </div>
-      <div class="cert-modal-body">
-        <img id="certImage" src="images/certificate.jpg" alt="Computer Science degree certificate">
+      <div class="cert-modal-body" id="certBody">
+        <div class="cert-protect">
+          <img id="certImage" src="images/certificate.jpg" alt="Computer Science degree certificate" draggable="false">
+          <div class="cert-watermark" aria-hidden="true"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -397,6 +400,6 @@
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="js/nebula.js?v=2"></script>
   <script src="js/footer-particles.js?v=5"></script>
-  <script src="js/script.js?v=26"></script>
+  <script src="js/script.js?v=27"></script>
 </body>
 </html>
