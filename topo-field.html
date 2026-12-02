@@ -119,12 +119,21 @@
             resizeCanvas();
 
             let startTime = performance.now();
+            let running = true;
             function render(time) {
+                if (!running) return;
                 gl.uniform1f(timeLocation, (time - startTime) * 0.001);
                 gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
                 requestAnimationFrame(render);
             }
             requestAnimationFrame(render);
+
+            // Allow the parent page to pause/resume the loop when off-screen.
+            window.addEventListener('message', (e) => {
+                if (!e.data || typeof e.data.type !== 'string') return;
+                if (e.data.type === 'topo-pause') { running = false; }
+                else if (e.data.type === 'topo-resume') { if (!running) { running = true; requestAnimationFrame(render); } }
+            });
         }
     </script>
 </body>

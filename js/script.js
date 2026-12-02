@@ -682,6 +682,52 @@
     });
   }
 
+  /* ---------- Smooth scroll (Lenis) ---------- */
+  if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
+    try {
+      const lenis = new Lenis({
+        duration: 1.15,
+        easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+        smoothWheel: true,
+        wheelMultiplier: 1,
+        touchMultiplier: 1.6,
+      });
+      function raf(time) {
+        lenis.raf(time);
+        requestAnimationFrame(raf);
+      }
+      requestAnimationFrame(raf);
+
+      // Keep anchor jumps smooth and in sync with Lenis.
+      $$('a[href^="#"]').forEach(link => {
+        link.addEventListener('click', e => {
+          const id = link.getAttribute('href');
+          if (!id || id === '#') return;
+          const target = document.querySelector(id);
+          if (!target) return;
+          e.preventDefault();
+          lenis.scrollTo(target, { offset: -80, duration: 1.1 });
+        });
+      });
+    } catch (e) {
+      // Fall back to native smooth scroll.
+    }
+  }
+
+  /* ---------- Pause the TopoField loop when off-screen ---------- */
+  const topoFrame = document.querySelector('#projects iframe');
+  if (topoFrame && 'IntersectionObserver' in window) {
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        try {
+          if (entry.isIntersecting) topoFrame.contentWindow.postMessage({ type: 'topo-resume' }, '*');
+          else topoFrame.contentWindow.postMessage({ type: 'topo-pause' }, '*');
+        } catch (e) { /* cross-origin guard */ }
+      });
+    }, { threshold: 0.05 });
+    io.observe(document.getElementById('projects'));
+  }
+
   /* ---------- Certificate viewer ---------- */
   const certModal = $('#certModal');
   if (certModal) {
