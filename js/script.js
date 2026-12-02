@@ -39,6 +39,10 @@
 
     navbar.classList.toggle('hidden', currentScroll > lastScroll && currentScroll > 80);
 
+    const heroEl = document.getElementById('hero');
+    const solidFrom = heroEl ? Math.max(80, heroEl.offsetHeight - navbar.offsetHeight) : 80;
+    navbar.classList.toggle('solid', currentScroll > solidFrom);
+
     let current = '';
     sections.forEach(section => {
       if (currentScroll >= section.offsetTop - 120) current = section.id;
@@ -218,10 +222,10 @@
     const size = Math.max(28, 36 - i);
     el.style.width = size + 'px';
     el.style.height = size + 'px';
-    el.style.background = skill.color;
+    el.style.setProperty('--brand', skill.color);
     el.style.marginLeft = -(size / 2) + 'px';
     el.style.marginTop = -(size / 2) + 'px';
-    el.innerHTML = `<i class="${skill.icon}" style="font-size:${size * 0.45}px"></i>`;
+    el.innerHTML = `<i class="${skill.icon}" style="font-size:${size * 0.42}px;color:${skill.color}"></i>`;
     solarSystem.appendChild(el);
 
     planets.push({
@@ -344,13 +348,7 @@
 
   planets.forEach(planet => {
     const el = planet.el;
-    el.addEventListener('click', () => {
-      // wobble for fun
-      el.classList.remove('wobble');
-      void el.offsetWidth; // restart animation
-      el.classList.add('wobble');
-      openPopup(el);
-    });
+    el.addEventListener('click', () => openPopup(el));
 
     el.addEventListener('keydown', e => {
       if (e.key === 'Enter' || e.key === ' ') {
@@ -367,6 +365,79 @@
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && popup.classList.contains('active')) closePopup();
   });
+
+  /* ---------- Skill list (readable companion to the orbit) ---------- */
+  const skillListRoot = $('#skillList');
+  if (skillListRoot) {
+    const skillGroups = [
+      { title: 'Frontend', items: ['HTML', 'CSS', 'JavaScript'] },
+      { title: 'Mobile & backend', items: ['Flutter', 'Java'] },
+      { title: 'Data & tooling', items: ['SQL', 'Python', 'Git', 'Data Structures'] },
+    ];
+
+    const skillNotes = {
+      'HTML': 'Semantic, accessible markup',
+      'CSS': 'Responsive layout and motion',
+      'JavaScript': 'Interaction and app logic',
+      'Flutter': 'Cross-platform mobile apps',
+      'Java': 'Object-oriented systems',
+      'SQL': 'Relational data modelling',
+      'Python': 'Scripting and automation',
+      'Git': 'Version control and workflow',
+      'Data Structures': 'Algorithms and performance',
+    };
+
+    const levelWord = level => (level >= 85 ? 'Core' : level >= 70 ? 'Working' : 'Familiar');
+
+    skillGroups.forEach(group => {
+      const groupEl = document.createElement('div');
+      groupEl.className = 'skill-group';
+
+      const title = document.createElement('h3');
+      title.className = 'skill-group-title';
+      title.textContent = group.title;
+      groupEl.appendChild(title);
+
+      const list = document.createElement('ul');
+      list.className = 'skill-items';
+
+      group.items.forEach(name => {
+        const skill = skillsData.find(s => s.name === name);
+        if (!skill) return;
+
+        const row = document.createElement('li');
+        row.className = 'skill-row';
+        row.tabIndex = 0;
+        row.setAttribute('role', 'button');
+        row.dataset.skill = skill.name;
+        row.dataset.icon = skill.icon;
+        row.dataset.level = skill.level;
+        row.dataset.color = skill.color;
+        row.setAttribute('aria-label', `${skill.name} — ${levelWord(skill.level)} — open details`);
+        row.innerHTML = `
+          <span class="skill-mark" style="--mark:${skill.color}"><i class="${skill.icon}"></i></span>
+          <span class="skill-body">
+            <span class="skill-name">${skill.name}</span>
+            <span class="skill-note">${skillNotes[skill.name] || ''}</span>
+          </span>
+          <span class="skill-tag">${levelWord(skill.level)}</span>`;
+
+        const open = () => openPopup(row);
+        row.addEventListener('click', open);
+        row.addEventListener('keydown', e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            open();
+          }
+        });
+
+        list.appendChild(row);
+      });
+
+      groupEl.appendChild(list);
+      skillListRoot.appendChild(groupEl);
+    });
+  }
 
   /* ---------- Counter animation ---------- */
   function animateCounter(element) {
@@ -388,21 +459,6 @@
     }, 16);
   }
 
-  /* ---------- Project card 3D tilt ---------- */
-  if (!prefersReducedMotion && window.matchMedia('(hover: hover)').matches) {
-    $$('.project-card').forEach(card => {
-      card.addEventListener('mousemove', e => {
-        const rect = card.getBoundingClientRect();
-        const x = (e.clientX - rect.left) / rect.width - 0.5;
-        const y = (e.clientY - rect.top) / rect.height - 0.5;
-        card.style.transform = `perspective(900px) rotateY(${x * 10}deg) rotateX(${-y * 10}deg) translateY(-4px)`;
-      });
-      card.addEventListener('mouseleave', () => {
-        card.style.transform = '';
-      });
-    });
-  }
-
   /* ---------- Hero parallax ---------- */
   const heroBg = $('.hero-bg');
   if (heroBg && !prefersReducedMotion) {
@@ -412,6 +468,46 @@
         heroBg.style.transform = `translateY(${y * 0.4}px) scale(1.05)`;
       }
     }, { passive: true });
+  }
+
+  /* ---------- Hero brush reveal (masked shot follows the cursor) ---------- */
+  const heroSection = $('#hero');
+  if (heroSection && $('.hero-bg', heroSection)) {
+    const trackBrush = (e) => {
+      const rect = heroSection.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const x = ((e.clientX - rect.left) / rect.width) * 100;
+      const y = ((e.clientY - rect.top) / rect.height) * 100;
+      if (x < 0 || x > 100 || y < 0 || y > 100) return;
+      heroSection.style.setProperty('--brush-x', x.toFixed(2) + '%');
+      heroSection.style.setProperty('--brush-y', y.toFixed(2) + '%');
+      heroSection.classList.add('brush-active');
+    };
+
+    const enterBrush = (e) => {
+      heroSection.classList.add('brush-active');
+      trackBrush(e);
+    };
+
+    heroSection.addEventListener('pointerenter', enterBrush);
+    heroSection.addEventListener('pointermove', trackBrush, { passive: true });
+    heroSection.addEventListener('pointerdown', enterBrush);
+    heroSection.addEventListener('pointerleave', () => {
+      heroSection.classList.remove('brush-active');
+    });
+
+    /* Brush size picker */
+    const brushSizeButtons = $$('.brush-size-btn');
+    brushSizeButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        brushSizeButtons.forEach(other => {
+          const isCurrent = other === btn;
+          other.classList.toggle('is-active', isCurrent);
+          other.setAttribute('aria-pressed', String(isCurrent));
+        });
+        heroSection.style.setProperty('--brush-r', `${btn.dataset.brushSize}px`);
+      });
+    });
   }
 
   /* ---------- Rocket back-to-top ---------- */
@@ -486,50 +582,6 @@
     });
   });
 
-  /* ---------- Sun easter egg: supernova after 3 pokes ---------- */
-  const sun = $('.sun');
-  let sunPokes = 0;
-  if (sun) {
-    sun.addEventListener('click', () => {
-      sunPokes++;
-      if (sunPokes === 3) {
-        sun.classList.add('supernova');
-        const wave = document.createElement('div');
-        wave.className = 'shockwave';
-        solarSystem.appendChild(wave);
-        wave.addEventListener('animationend', () => wave.remove());
-
-        // Blast planets outward, then pull them home
-        const originals = planets.map(p => ({ p, radius: p.radius }));
-        planets.forEach((p, i) => {
-          p.radius += 90;
-          p.speed *= 3;
-        });
-        setTimeout(() => {
-          originals.forEach(({ p, radius }) => {
-            const start = p.radius;
-            const t0 = performance.now();
-            (function springBack(now) {
-              const t = Math.min(1, (now - t0) / 900);
-              const eased = 1 - Math.pow(1 - t, 3);
-              p.radius = start + (radius - start) * eased;
-              p.speed = skillsData[planets.indexOf(p)].speed * (1 + (1 - eased) * 2);
-              if (t < 1) requestAnimationFrame(springBack);
-              else p.speed = skillsData[planets.indexOf(p)].speed;
-            })(performance.now());
-          });
-        }, 500);
-
-        showToast('☀️ SUPERNOVA! The planets are scattered!');
-        confettiBurst(140);
-        sun.classList.remove('supernova');
-        sunPokes = 0;
-      } else {
-        showToast(sunPokes === 1 ? 'The sun rumbles... 👀' : 'Once more! ☀️');
-      }
-    });
-  }
-
   /* ---------- Konami-lite: type "hire" anywhere ---------- */
   let typedBuf = '';
   document.addEventListener('keydown', e => {
@@ -543,4 +595,135 @@
       }
     }
   });
+
+  /* ---------- Live site preview (sites that allow embedding) ---------- */
+  const liveModal = $('#liveModal');
+
+  if (liveModal) {
+    const liveFrame = $('#liveFrame');
+    const liveSnapshot = $('#liveSnapshot');
+    const liveNote = $('#liveNote');
+    const liveBadge = $('#liveBadge');
+    const liveFrameWrap = $('.live-frame-wrap', liveModal);
+    const liveUrlLabel = $('#liveModalUrl');
+    const liveOpenLink = $('#liveModalOpen');
+    const liveClose = $('.live-modal-close', liveModal);
+    const sizeButtons = $$('.live-size', liveModal);
+    const liveNoteDefault = liveNote.textContent;
+    let liveTrigger = null;
+
+    const setSize = size => {
+      sizeButtons.forEach(b => b.classList.toggle('is-active', b.dataset.size === size));
+      if (liveFrameWrap) liveFrameWrap.dataset.size = size;
+    };
+
+    const openLivePreview = trigger => {
+      const url = trigger.dataset.liveUrl;
+      if (!url) return;
+      const isSnapshot = trigger.dataset.previewMode === 'snapshot';
+
+      liveTrigger = trigger;
+      liveUrlLabel.textContent = url.replace(/^https?:\/\//, '').replace(/\/$/, '');
+      liveOpenLink.href = url;
+      setSize('desktop');
+      if (liveFrameWrap) liveFrameWrap.scrollTop = 0;
+
+      if (isSnapshot) {
+        // These sites send X-Frame-Options / frame-ancestors, so the hero is shown as captured.
+        liveFrame.src = 'about:blank';
+        liveFrame.hidden = true;
+        liveSnapshot.src = trigger.dataset.snapshot || '';
+        liveSnapshot.hidden = false;
+        liveBadge.hidden = false;
+        liveNote.textContent = 'Snapshot — this site blocks live embedding (X-Frame-Options), so a captured view of its homepage is shown here. Open it in a new tab for the real site.';
+      } else {
+        liveSnapshot.hidden = true;
+        liveSnapshot.removeAttribute('src');
+        liveBadge.hidden = true;
+        liveFrame.hidden = false;
+        liveFrame.src = url;
+        liveNote.textContent = liveNoteDefault;
+      }
+
+      liveModal.hidden = false;
+      document.body.style.overflow = 'hidden';
+      liveClose.focus();
+    };
+
+    const closeLivePreview = () => {
+      if (liveModal.hidden) return;
+      liveModal.hidden = true;
+      liveBadge.hidden = true;
+      liveFrame.src = 'about:blank';
+      liveSnapshot.removeAttribute('src');
+      document.body.style.overflow = '';
+      if (liveTrigger) {
+        liveTrigger.focus();
+        liveTrigger = null;
+      }
+    };
+
+    $$('.live-view-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openLivePreview(btn);
+      });
+    });
+
+    liveClose.addEventListener('click', closeLivePreview);
+    liveModal.addEventListener('click', e => {
+      if (e.target === liveModal) closeLivePreview();
+    });
+    sizeButtons.forEach(btn => {
+      btn.addEventListener('click', () => setSize(btn.dataset.size));
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') closeLivePreview();
+    });
+  }
+
+  /* ---------- Certificate viewer ---------- */
+  const certModal = $('#certModal');
+  if (certModal) {
+    const certClose = $('.cert-modal-close', certModal);
+    const certImage = $('#certImage');
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let hideTimer = null;
+
+    const openCert = trigger => {
+      if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+      const src = (trigger && trigger.dataset && trigger.dataset.cert) || 'images/certificate.jpg';
+      if (certImage) certImage.src = src;
+      certModal.hidden = false;
+      // Force a reflow so the entrance transition runs.
+      void certModal.offsetWidth;
+      requestAnimationFrame(() => certModal.classList.add('is-open'));
+      document.body.style.overflow = 'hidden';
+      if (certClose) certClose.focus();
+    };
+    const closeCert = () => {
+      if (certModal.hidden) return;
+      certModal.classList.remove('is-open');
+      document.body.style.overflow = '';
+      if (hideTimer) clearTimeout(hideTimer);
+      const delay = reducedMotion ? 0 : 450;
+      hideTimer = window.setTimeout(() => {
+        if (!certModal.classList.contains('is-open')) certModal.hidden = true;
+        hideTimer = null;
+      }, delay);
+    };
+    $$('.cert-view-btn').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.preventDefault();
+        openCert(btn);
+      });
+    });
+    if (certClose) certClose.addEventListener('click', closeCert);
+    certModal.addEventListener('click', e => {
+      if (e.target === certModal) closeCert();
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !certModal.hidden) closeCert();
+    });
+  }
 })();

@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Moody Harold | Portfolio</title>
-  <meta name="description" content="Portfolio of Moody Harold — Computer Science graduate building innovative solutions through code and creativity.">
+  <meta name="description" content="Portfolio of Moody Harold — full-stack developer building booking systems, business websites and web apps in Tanzania.">
   <link rel="canonical" href="https://moodyharold.github.io/">
   <meta name="theme-color" content="#0a0a0f">
   <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -12,24 +12,30 @@
   <!-- Open Graph / WhatsApp / LinkedIn / Telegram -->
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://moodyharold.github.io/">
+  <meta property="og:site_name" content="Moody Harold">
   <meta property="og:title" content="Moody Harold | Portfolio">
-  <meta property="og:description" content="Computer Science graduate building innovative solutions through code and creativity. Explore my projects, skills & journey.">
+  <meta property="og:description" content="Full-stack developer building booking systems, business websites and web apps in Tanzania. Explore my projects, skills & journey.">
   <meta property="og:image" content="https://moodyharold.github.io/images/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Moody Harold — Computer Science Graduate">
+  <meta property="og:image:type" content="image/jpeg">
+  <meta property="og:image:alt" content="Moody Harold — Full-Stack Developer">
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Moody Harold | Portfolio">
-  <meta name="twitter:description" content="Computer Science graduate building innovative solutions through code and creativity.">
+  <meta name="twitter:description" content="Full-stack developer building booking systems, business websites and web apps in Tanzania.">
   <meta name="twitter:image" content="https://moodyharold.github.io/images/og-image.jpg">
+  <meta name="twitter:image:alt" content="Moody Harold — Full-Stack Developer">
 
   <!-- Icons -->
   <link rel="icon" type="image/png" sizes="64x64" href="images/favicon.png">
   <link rel="apple-touch-icon" href="images/apple-touch-icon.png">
 
-  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
+  <link rel="stylesheet" href="style.css?v=33">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 </head>
@@ -54,36 +60,53 @@
     </div>
   </nav>
 
+  <svg class="hero-sharpen-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <filter id="heroSharpen" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="1.1" result="soft" />
+      <feComposite in="SourceGraphic" in2="soft" operator="arithmetic" k1="0" k2="1.35" k3="-0.35" k4="0" />
+    </filter>
+  </svg>
   <section id="hero">
     <div class="hero-bg" aria-hidden="true"></div>
-    <div class="hero-content">
-      <p class="hero-greeting">Hello, I'm</p>
-      <h1 class="hero-name">Moody Harold</h1>
-      <h2 class="hero-title">Computer Science <span class="highlight">Graduate</span></h2>
-      <p class="hero-desc">Building innovative solutions through code and creativity.</p>
-      <div class="hero-buttons">
-        <a href="#projects" class="btn btn-primary">View Projects</a>
-        <a href="#contact" class="btn btn-outline">Get in Touch</a>
+    <div class="hero-inner">
+      <div class="hero-content">
+        <p class="hero-greeting">Hello, I'm</p>
+        <h1 class="hero-name">Moody Harold</h1>
+        <h2 class="hero-title">Full-Stack <span class="highlight">Developer</span></h2>
+        <p class="hero-desc">Building innovative solutions through code and creativity.</p>
+        <div class="hero-buttons">
+          <a href="#projects" class="btn btn-primary">View Projects</a>
+          <a href="#contact" class="btn btn-outline">Get in Touch</a>
+        </div>
       </div>
     </div>
     <div class="scroll-indicator">
       <span>Scroll Down</span>
       <div class="mouse"><div class="wheel"></div></div>
     </div>
+    <div class="brush-control" role="group" aria-label="Reveal brush size">
+      <span class="brush-control-label">Brush</span>
+      <button type="button" class="brush-size-btn is-active" data-brush-size="120" aria-pressed="true" aria-label="Small brush">S</button>
+      <button type="button" class="brush-size-btn" data-brush-size="200" aria-pressed="false" aria-label="Medium brush">M</button>
+      <button type="button" class="brush-size-btn" data-brush-size="300" aria-pressed="false" aria-label="Large brush">L</button>
+    </div>
   </section>
 
   <section id="about">
     <div class="container">
-      <h2 class="section-title">About <span class="highlight">Me</span></h2>
+      <div class="section-head reveal">
+        <p class="section-kicker"><span>01</span> Introduction</p>
+        <h2 class="section-title">About <span class="highlight">Me</span></h2>
+      </div>
       <div class="about-content reveal">
         <div class="about-image">
           <div class="image-placeholder" style="background: url('images/profile-photo.jpg') center center / cover no-repeat;">
           </div>
         </div>
         <div class="about-text">
-          <h3>A dedicated Computer Science Graduate</h3>
-          <p>I'm Moody Harold, a passionate Computer Science graduate with a strong drive for problem-solving and building impactful software. I love turning complex problems into simple, beautifu[...]
-          <p>Having completed my degree, I'm constantly exploring new technologies, contributing to projects, and expanding my skillset in software development, algorithms, and system design.</p>
+          <h3>A full-stack developer building for real businesses</h3>
+          <p>I'm Moody Harold, a full-stack developer shipping booking systems, business websites and web apps for real clients. I love turning complex problems into simple, beautiful, and intuitive solutions.</p>
+          <p>Since completing my Computer Science degree I've been building in production — taking projects from the first line of code to a live site with real users — while constantly exploring new technologies, contributing to projects, and expanding my skillset in software development, algorithms, and system design.</p>
           <div class="about-stats">
             <div class="stat">
               <span class="stat-number" data-target="4">0</span>
@@ -105,9 +128,14 @@
 
   <section id="skills">
     <div class="container">
-      <h2 class="section-title">My <span class="highlight">Skills</span></h2>
-      <p class="skills-hint">Click a planet to see its skill level · poke the sun 3&times; 👀</p>
-      <div class="solar-system" id="solarSystem">
+      <div class="section-head reveal">
+        <p class="section-kicker"><span>02</span> Toolkit</p>
+        <h2 class="section-title">My <span class="highlight">Skills</span></h2>
+      </div>
+      <p class="skills-hint">The stack I build with, grouped by where it sits in a project — click any technology for the detail.</p>
+      <div class="skills-layout">
+        <div class="skills-visual reveal">
+          <div class="solar-system" id="solarSystem">
         <div class="sun">
           <i class="fas fa-code"></i>
           <span>Skills</span>
@@ -122,6 +150,10 @@
         <div class="orbit-ring" style="--r:260px"></div>
         <div class="orbit-ring" style="--r:290px"></div>
         <div class="orbit-ring" style="--r:320px"></div>
+          </div>
+          <p class="skills-caption">Inner orbits are the tools I reach for most.</p>
+        </div>
+        <div class="skills-list reveal" id="skillList"></div>
       </div>
     </div>
   </section>
@@ -145,10 +177,16 @@
 
   <section id="projects">
     <div class="container">
-      <h2 class="section-title">Featured <span class="highlight">Projects</span></h2>
+      <div class="section-head reveal">
+        <p class="section-kicker"><span>03</span> Selected work</p>
+        <h2 class="section-title">Featured <span class="highlight">Projects</span></h2>
+      </div>
       <div class="projects-grid">
         <div class="project-card reveal" style="--d:0s">
-          <div class="project-image"><i class="fas fa-laptop-code"></i></div>
+          <a class="project-image has-screenshot" href="https://moodyharold.github.io/" target="_blank" rel="noopener noreferrer" aria-label="Open the portfolio website" style="background-image:url('images/portfolio-hero.jpg')">
+            <span class="shot-badge" style="background:#1f2340"><i class="fas fa-laptop-code"></i></span>
+            <span class="shot-open">Visit site <i class="fas fa-external-link-alt"></i></span>
+          </a>
           <div class="project-info">
             <h3>Portfolio Website</h3>
             <p>A modern, responsive personal portfolio built with HTML, CSS, and JavaScript.</p>
@@ -162,34 +200,50 @@
           </div>
         </div>
         <div class="project-card reveal" style="--d:.12s">
-          <div class="project-image has-screenshot" style="background-image:url('images/teamraha-screenshot.jpg')">
+          <a class="project-image has-screenshot" href="https://teamrahakilimanjaro.com/" target="_blank" rel="noopener noreferrer" aria-label="Open the Team Raha website" style="background-image:url('images/teamraha-hero.jpg')">
             <span class="shot-badge" style="background:#0b3b3f"><i class="fas fa-mountain"></i></span>
-          </div>
+            <span class="shot-open">Visit site <i class="fas fa-external-link-alt"></i></span>
+          </a>
           <div class="project-info">
             <h3>Team Raha — Kilimanjaro Treks</h3>
-            <p>A database-driven website for a Kilimanjaro trekking operator, with a booking system, blog, SEO structured data, and a full admin dashboard.</p>
+            <p>A live booking website for a Moshi-based Kilimanjaro trekking operator: route and safari pages, a booking system, blog, SEO structured data, and a full admin dashboard.</p>
             <div class="project-tags">
               <span>PHP</span><span>MySQL</span><span>Tailwind CSS</span><span>SEO</span>
             </div>
             <div class="project-links">
-              <a href="#" class="btn-small ongoing-link"><i class="fab fa-github"></i> Code</a>
-              <a href="https://www.teamrahakilimanjaro.com" target="_blank" rel="noopener noreferrer" class="btn-small ongoing-link"><i class="fas fa-external-link-alt"></i> Live</a>
+              <button type="button" class="btn-small live-view-btn" data-live-url="https://teamrahakilimanjaro.com/"><i class="fas fa-desktop"></i> Live preview</button>
             </div>
           </div>
         </div>
         <div class="project-card reveal" style="--d:.24s">
-          <div class="project-image has-screenshot" style="background-image:url('images/tamega-screenshot.jpg')">
+          <a class="project-image has-screenshot" href="https://tamegasafari.com/" target="_blank" rel="noopener noreferrer" aria-label="Open the Tamega Safaris website" style="background-image:url('images/tamega-hero.jpg')">
             <span class="shot-badge" style="background:#8a6d1d"><i class="fas fa-binoculars"></i></span>
-          </div>
+            <span class="shot-open">Visit site <i class="fas fa-external-link-alt"></i></span>
+          </a>
           <div class="project-info">
             <h3>Tamega Safaris &amp; 4x4 Rentals</h3>
-            <p>A safari tour and 4x4 Land Cruiser rental platform for an Arusha-based operator, with MySQL-backed content, JSON fallback storage, and an admin panel.</p>
+            <p>A live safari tour and 4x4 Land Cruiser rental platform for a Moshi-based operator, with tour and fleet pages, MySQL-backed content, JSON fallback storage, and an admin panel.</p>
             <div class="project-tags">
               <span>PHP</span><span>MySQL</span><span>Tailwind CSS</span><span>Admin Panel</span>
             </div>
             <div class="project-links">
-              <a href="#" class="btn-small ongoing-link"><i class="fab fa-github"></i> Code</a>
-              <a href="#" class="btn-small ongoing-link"><i class="fas fa-external-link-alt"></i> Live</a>
+              <button type="button" class="btn-small live-view-btn" data-live-url="https://tamegasafari.com/" data-preview-mode="snapshot" data-snapshot="images/tamega-hero.jpg"><i class="fas fa-desktop"></i> Preview</button>
+            </div>
+          </div>
+        </div>
+        <div class="project-card reveal" style="--d:.36s">
+          <a class="project-image has-screenshot" href="https://jorehahomes.com/" target="_blank" rel="noopener noreferrer" aria-label="Open the JOREHA Homes website" style="background-image:url('images/joreha-hero.jpg')">
+            <span class="shot-badge" style="background:#2f4a3f"><i class="fas fa-building"></i></span>
+            <span class="shot-open">Visit site <i class="fas fa-external-link-alt"></i></span>
+          </a>
+          <div class="project-info">
+            <h3>JOREHA Homes — Serviced Apartments</h3>
+            <p>A live direct-booking website for a serviced apartment residence in Dodoma: live availability search, reservation requests, guest booking lookup, and mobile-money payment confirmation.</p>
+            <div class="project-tags">
+              <span>Web App</span><span>Booking System</span><span>Payments</span><span>SEO</span>
+            </div>
+            <div class="project-links">
+              <button type="button" class="btn-small live-view-btn" data-live-url="https://jorehahomes.com/" data-preview-mode="snapshot" data-snapshot="images/joreha-hero.jpg"><i class="fas fa-desktop"></i> Preview</button>
             </div>
           </div>
         </div>
@@ -199,39 +253,57 @@
 
   <section id="experience">
     <div class="container">
-      <h2 class="section-title">My <span class="highlight">Journey</span></h2>
+      <div class="section-head reveal">
+        <p class="section-kicker"><span>04</span> Timeline</p>
+        <h2 class="section-title">My <span class="highlight">Journey</span></h2>
+      </div>
       <div class="timeline">
-        <div class="timeline-item reveal" style="--d:0s">
-          <div class="timeline-dot"></div>
+        <article class="timeline-item reveal" style="--d:0s">
+          <div class="timeline-meta">
+            <span class="timeline-date">2025 — Present</span>
+            <span class="timeline-status">Current</span>
+          </div>
           <div class="timeline-content">
-            <span class="timeline-date">2025 - Present</span>
             <h3>Freelancing &amp; Seeking Opportunities</h3>
-            <p>Building responsive websites and web applications for small businesses and personal projects — and actively pursuing full-time software engineering roles to apply my skills and c[...]
+            <p>Building and shipping websites and web applications for small businesses and travel operators — taking each project from the first line of code to a live site, and open to full-time software engineering roles.</p>
           </div>
-        </div>
-        <div class="timeline-item reveal" style="--d:.15s">
-          <div class="timeline-dot"></div>
+        </article>
+        <article class="timeline-item reveal" style="--d:.12s">
+          <div class="timeline-meta">
+            <span class="timeline-date">2023 — 2026</span>
+          </div>
           <div class="timeline-content">
-            <span class="timeline-date">2023 - 2026</span>
             <h3>Computer Science Degree</h3>
-            <p>Successfully completed a comprehensive degree in Computer Science, graduating in 2026 with a focus on software engineering, algorithms, and system design.</p>
+            <p>Completed a degree in Computer Science in 2026, focused on software engineering, algorithms, and system design — and moved straight into client work.</p>
+            <button type="button" class="btn-small cert-view-btn" data-cert="images/certificate.jpg"><i class="fas fa-award"></i> View certificate</button>
           </div>
-        </div>
-        <div class="timeline-item reveal" style="--d:.3s">
-          <div class="timeline-dot"></div>
-          <div class="timeline-content">
+        </article>
+        <article class="timeline-item reveal" style="--d:.24s">
+          <div class="timeline-meta">
             <span class="timeline-date">2023</span>
+          </div>
+          <div class="timeline-content">
             <h3>Started Coding Journey</h3>
             <p>Began learning programming fundamentals, data structures, and web development technologies.</p>
           </div>
-        </div>
+        </article>
+      </div>
+      <div class="timeline-cta reveal" style="--d:.3s">
+        <p class="timeline-availability"><span class="timeline-pulse" aria-hidden="true"></span>Available for full-time software engineering roles.</p>
+        <a href="#contact" class="btn-small">Start a conversation <i class="fas fa-arrow-right" aria-hidden="true"></i></a>
       </div>
     </div>
   </section>
 
+  <div class="nebula-zone" id="nebulaZone" data-preset="crimson">
+    <canvas id="nebulaCanvas" class="nebula-canvas" aria-hidden="true"></canvas>
+
   <section id="contact">
     <div class="container">
-      <h2 class="section-title">Get in <span class="highlight">Touch</span></h2>
+      <div class="section-head reveal">
+        <p class="section-kicker"><span>05</span> Contact</p>
+        <h2 class="section-title">Get in <span class="highlight">Touch</span></h2>
+      </div>
       <div class="contact-content reveal">
         <div class="contact-info">
           <div class="contact-item">
@@ -247,29 +319,78 @@
             <p>Moshi, Kilimanjaro, Tanzania</p>
           </div>
           <div class="social-links">
-            <a href="https://github.com/MoodyHarold" target="_blank" rel="noopener noreferrer" class="social-link" aria-label="GitHub"><i class="fab fa-github"></i></a>
-            <a href="#" class="social-link coming-soon" aria-label="LinkedIn (coming soon)"><i class="fab fa-linkedin-in"></i></a>
-            <a href="#" class="social-link coming-soon" aria-label="Twitter (coming soon)"><i class="fab fa-twitter"></i></a>
-            <a href="#" class="social-link coming-soon" aria-label="Instagram (coming soon)"><i class="fab fa-instagram"></i></a>
+            <a href="https://github.com/MoodyHarold" target="_blank" rel="noopener noreferrer" class="social-link social-github" aria-label="GitHub"><i class="fab fa-github"></i></a>
+            <a href="#" class="social-link social-linkedin coming-soon" aria-label="LinkedIn (coming soon)"><i class="fab fa-linkedin-in"></i></a>
+            <a href="#" class="social-link social-x coming-soon" aria-label="X (coming soon)"><i class="fab fa-x-twitter"></i></a>
+            <a href="#" class="social-link social-instagram coming-soon" aria-label="Instagram (coming soon)"><i class="fab fa-instagram"></i></a>
           </div>
         </div>
         <form class="contact-form" id="contactForm">
-          <input type="text" id="cfName" placeholder="Your Name" required>
-          <input type="email" id="cfEmail" placeholder="Your Email" required>
-          <textarea rows="5" id="cfMessage" placeholder="Your Message" required></textarea>
+          <input type="text" id="cfName" placeholder="Your Name" aria-label="Your name" autocomplete="name" required>
+          <input type="email" id="cfEmail" placeholder="Your Email" aria-label="Your email address" autocomplete="email" required>
+          <textarea rows="5" id="cfMessage" placeholder="Your Message" aria-label="Your message" required></textarea>
           <button type="submit" class="btn btn-primary"><i class="fab fa-whatsapp"></i> Send via WhatsApp</button>
         </form>
       </div>
     </div>
   </section>
 
-  <footer>
-    <p>&copy; 2026 Moody Harold · Built with ☕, 💜 and 9 orbiting planets</p>
+  <footer class="site-footer" id="siteFooter">
+    <div class="footer-inner">
+      <div class="footer-signature" id="footerSignature">
+        <span class="footer-mark" id="footerMark">Moody Harold</span>
+        <canvas class="footer-particles" id="footerParticles" aria-hidden="true"></canvas>
+      </div>
+      <p class="footer-line">&copy; 2026 <span class="footer-name">Moody Harold</span></p>
+      <p class="footer-sub">Built with ☕, 💜 and 9 orbiting planets</p>
+    </div>
   </footer>
 
-  <button class="rocket-top" id="rocketTop" aria-label="Back to top">🚀</button>
+  </div>
+
+  <div class="cert-modal" id="certModal" hidden>
+    <div class="cert-modal-card" role="dialog" aria-modal="true" aria-labelledby="certTitle">
+      <div class="cert-modal-bar">
+        <span id="certTitle">Computer Science Degree — Certificate</span>
+        <button type="button" class="cert-modal-close" aria-label="Close certificate">&times;</button>
+      </div>
+      <div class="cert-modal-body">
+        <img id="certImage" src="images/certificate.jpg" alt="Computer Science degree certificate">
+      </div>
+    </div>
+  </div>
+
+  <div class="live-modal" id="liveModal" hidden>
+    <div class="live-modal-card" role="dialog" aria-modal="true" aria-labelledby="liveModalUrl">
+      <div class="live-modal-bar">
+        <span class="live-dot"></span><span class="live-dot"></span><span class="live-dot"></span>
+        <span class="live-modal-url" id="liveModalUrl">teamrahakilimanjaro.com</span>
+        <span class="live-capture-badge" id="liveBadge" hidden>Snapshot</span>
+        <div class="live-sizes">
+          <button type="button" class="live-size is-active" data-size="desktop">Desktop</button>
+          <button type="button" class="live-size" data-size="tablet">Tablet</button>
+          <button type="button" class="live-size" data-size="mobile">Mobile</button>
+        </div>
+        <button type="button" class="live-modal-close" aria-label="Close live preview">&times;</button>
+      </div>
+      <div class="live-modal-body">
+        <div class="live-frame-wrap" data-size="desktop">
+          <iframe id="liveFrame" title="Live website preview" loading="lazy" referrerpolicy="no-referrer"></iframe>
+          <img id="liveSnapshot" class="live-snapshot" alt="Screenshot of the website hero" hidden>
+        </div>
+      </div>
+      <div class="live-modal-foot">
+        <span id="liveNote">Live site, straight from its own server — switch the viewport to see how the hero reflows.</span>
+        <a class="btn-small" id="liveModalOpen" href="https://teamrahakilimanjaro.com/" target="_blank" rel="noopener noreferrer">Open in new tab <i class="fas fa-external-link-alt"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <button class="rocket-top" id="rocketTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/script.js?v=5"></script>
+  <script src="js/nebula.js?v=1"></script>
+  <script src="js/footer-particles.js?v=4"></script>
+  <script src="js/script.js?v=17"></script>
 </body>
 </html>
