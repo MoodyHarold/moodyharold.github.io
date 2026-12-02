@@ -181,7 +181,7 @@
     { name: 'HTML', icon: 'fab fa-html5', level: 90, color: '#e34f26', radius: 80, speed: 0.008 },
     { name: 'CSS', icon: 'fab fa-css3-alt', level: 85, color: '#1572b6', radius: 110, speed: 0.006 },
     { name: 'JavaScript', icon: 'fab fa-js', level: 75, color: '#f7df1e', radius: 140, speed: 0.005 },
-    { name: 'Flutter', icon: 'fab fa-flutter', level: 75, color: '#02569b', radius: 170, speed: 0.004 },
+         { name: 'Flutter', icon: 'flutter-logo', level: 75, color: '#02569b', radius: 170, speed: 0.004 },
     { name: 'Java', icon: 'fab fa-java', level: 70, color: '#007396', radius: 200, speed: 0.0035 },
     { name: 'SQL', icon: 'fas fa-database', level: 55, color: '#4479a1', radius: 230, speed: 0.003 },
     { name: 'Python', icon: 'fab fa-python', level: 50, color: '#3776ab', radius: 260, speed: 0.0025 },
@@ -229,7 +229,10 @@
     el.style.setProperty('--brand', skill.color);
     el.style.marginLeft = -(size / 2) + 'px';
     el.style.marginTop = -(size / 2) + 'px';
-    el.innerHTML = `<i class="${skill.icon}" style="font-size:${size * 0.42}px;color:${skill.color}"></i>`;
+    const iconHtml = skill.icon === 'flutter-logo'
+      ? `<svg viewBox="0 0 24 24" width="${size * 0.5}px" height="${size * 0.5}px" fill="${skill.color}" aria-hidden="true"><path d="M14.314 0L2.3 12 6.014 15.714 21.743 0zM14.314 11.143L8.13 17.328 14.314 23.514 21.743 23.514 15.543 17.328 21.743 11.143z"/></svg>`
+      : `<i class="${skill.icon}" style="font-size:${size * 0.42}px;color:${skill.color}"></i>`;
+    el.innerHTML = iconHtml;
     solarSystem.appendChild(el);
 
     planets.push({
@@ -324,8 +327,14 @@
     const level = parseInt(planet.dataset.level, 10);
     const color = planet.dataset.color;
 
-    popupIcon.className = icon;
-    popupIcon.style.color = '#fff';
+    if (icon === 'flutter-logo') {
+      popupIcon.className = '';
+      popupIcon.innerHTML = '<svg viewBox="0 0 24 24" width="32px" height="32px" fill="#fff" aria-hidden="true"><path d="M14.314 0L2.3 12 6.014 15.714 21.743 0zM14.314 11.143L8.13 17.328 14.314 23.514 21.743 23.514 15.543 17.328 21.743 11.143z"/></svg>';
+    } else {
+      popupIcon.className = icon;
+      popupIcon.innerHTML = '';
+      popupIcon.style.color = '#fff';
+    }
     $('.popup-icon-wrapper').style.setProperty('--popup-color', color);
     popupTitle.textContent = skill;
     popupLevel.textContent = level + '%';
@@ -418,8 +427,11 @@
         row.dataset.level = skill.level;
         row.dataset.color = skill.color;
         row.setAttribute('aria-label', `${skill.name} — ${levelWord(skill.level)} — open details`);
+        const markIcon = skill.icon === 'flutter-logo'
+          ? `<svg viewBox="0 0 24 24" width="18px" height="18px" fill="${skill.color}" aria-hidden="true"><path d="M14.314 0L2.3 12 6.014 15.714 21.743 0zM14.314 11.143L8.13 17.328 14.314 23.514 21.743 23.514 15.543 17.328 21.743 11.143z"/></svg>`
+          : `<i class="${skill.icon}"></i>`;
         row.innerHTML = `
-          <span class="skill-mark" style="--mark:${skill.color}"><i class="${skill.icon}"></i></span>
+          <span class="skill-mark" style="--mark:${skill.color}">${markIcon}</span>
           <span class="skill-body">
             <span class="skill-name">${skill.name}</span>
             <span class="skill-note">${skillNotes[skill.name] || ''}</span>
