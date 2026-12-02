@@ -3253,3 +3253,70 @@ h1, h2, h3, h4,
     transform: none !important;
   }
 }
+/* ============================================================
+   Projects section — TopoField animated background
+   ============================================================ */
+#projects {
+  position: relative;
+  overflow: hidden;
+}
+
+.projects-bg-field {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.projects-bg-field iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  pointer-events: none;
+}
+
+#projects > .container {
+  position: relative;
+  z-index: 1;
+}
+
+/* Dim the field so project cards stay legible */
+.projects-bg-field::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(5, 3, 9, 0.55) 0%, rgba(5, 3, 9, 0.72) 100%);
+  z-index: 1;
+  pointer-events: none;
+}
+/* ============================================================
+   Project cards on the TopoField background
+   ============================================================ */
+#projects .project-card {
+  background: rgba(12, 10, 20, 0.72);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow:
+    0 30px 70px -40px rgba(0, 0, 0, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+#projects .project-card:hover {
+  background: rgba(16, 13, 26, 0.78);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+#projects .project-info p {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+/* Keep the screenshot image area crisp */
+#projects .project-image.has-screenshot {
+  background-size: cover;
+  background-position: center;
+}
