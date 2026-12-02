@@ -10,7 +10,9 @@
 }
 
 html {
-  scroll-behavior: smooth;
+  /* scroll-behavior handled by Lenis when JS runs; native smooth scroll is
+     the no-JS fallback (see <noscript> in index.html). */
+  scroll-behavior: auto;
 }
 
 :root {

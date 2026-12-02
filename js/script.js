@@ -13,6 +13,7 @@
   const $$ = (sel, ctx = document) => [...ctx.querySelectorAll(sel)];
 
   let toastTimer;
+  let lenis = null;
   function showToast(msg) {
     const toast = $('#toast');
     if (!toast) return;
@@ -514,7 +515,8 @@
   if (rocketTop) {
     rocketTop.addEventListener('click', () => {
       rocketTop.classList.add('launched');
-      window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+      if (lenis) lenis.scrollTo(0, { duration: prefersReducedMotion ? 0 : 1.1 });
+      else window.scrollTo({ top: 0, behavior: prefersReducedMotion ? 'auto' : 'smooth' });
       setTimeout(() => rocketTop.classList.remove('launched'), 800);
     });
   }
@@ -590,7 +592,8 @@
       if (typedBuf === 'hire') {
         confettiBurst(160);
         showToast('💼 Great choice! Scroll to the contact form 😄');
-        $('#contact').scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
+        if (lenis) lenis.scrollTo('#contact', { offset: -80, duration: prefersReducedMotion ? 0 : 1.1 });
+        else $('#contact').scrollIntoView({ behavior: prefersReducedMotion ? 'auto' : 'smooth' });
         typedBuf = '';
       }
     }
@@ -685,7 +688,7 @@
   /* ---------- Smooth scroll (Lenis) ---------- */
   if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
     try {
-      const lenis = new Lenis({
+      lenis = new Lenis({
         duration: 1.15,
         easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
