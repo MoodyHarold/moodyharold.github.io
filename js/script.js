@@ -472,8 +472,11 @@
   }
 
   /* ---------- Hero brush reveal (masked shot follows the cursor) ---------- */
+  /* Disabled on touch/coarse pointers: pointermove fires during scroll and
+     repaints the masked hero, causing jank on phones. */
+  const isCoarsePointer = window.matchMedia('(pointer: coarse)').matches;
   const heroSection = $('#hero');
-  if (heroSection && $('.hero-bg', heroSection)) {
+  if (!isCoarsePointer && heroSection && $('.hero-bg', heroSection)) {
     const trackBrush = (e) => {
       const rect = heroSection.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
@@ -686,7 +689,7 @@
   }
 
   /* ---------- Smooth scroll (Lenis) ---------- */
-  if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
+  if (typeof Lenis !== 'undefined' && !prefersReducedMotion && !isCoarsePointer) {
     try {
       lenis = new Lenis({
         duration: 1.15,

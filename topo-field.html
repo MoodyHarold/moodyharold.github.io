@@ -13,6 +13,11 @@
     <canvas id="topo-canvas"></canvas>
     <script>
         const canvas = document.getElementById('topo-canvas');
+        if (window.matchMedia('(pointer: coarse)').matches) {
+            canvas.style.display = 'none';
+            document.body.style.background = '#050309';
+            return;
+        }
         const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false });
 
         if (gl) {

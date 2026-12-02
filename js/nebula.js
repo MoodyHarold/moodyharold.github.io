@@ -395,6 +395,12 @@ void main(){
     const root = document.getElementById('nebulaZone') || document.getElementById('siteFooter');
     const canvas = document.getElementById('nebulaCanvas');
     if (!root || !canvas) return;
+    /* Skip heavy WebGL on touch/coarse pointers (mobile) for scroll perf. */
+    if (window.matchMedia('(pointer: coarse)').matches) {
+      canvas.remove();
+      root.classList.add('nebula-fallback');
+      return;
+    }
 
     const preset = PRESETS[root.dataset.preset] || PRESETS.crimson;
     const P = Object.assign({}, DEFAULTS, preset);

@@ -10,6 +10,9 @@
   const name = document.getElementById('footerMark');
   const canvas = document.getElementById('footerParticles');
   if (!wrap || !name || !canvas) return;
+  /* Skip on touch/coarse pointers: the canvas + getImageData loop is heavy
+     and the brush effect is cursor-driven anyway. */
+  if (window.matchMedia('(pointer: coarse)').matches) return;
 
   const ctx = canvas.getContext('2d');
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;

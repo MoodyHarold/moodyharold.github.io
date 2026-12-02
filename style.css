@@ -3322,3 +3322,31 @@ h1, h2, h3, h4,
   background-size: cover;
   background-position: center;
 }
+/* ============================================================
+   Mobile performance: keep native scroll smooth
+   ============================================================ */
+@media (max-width: 768px), (pointer: coarse) {
+  .nebula-canvas,
+  .projects-bg-field,
+  #footerParticles,
+  .brush-control {
+    display: none !important;
+  }
+
+  .project-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  #projects .project-card {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(12, 10, 20, 0.88);
+  }
+
+  .nebula-zone {
+    background: var(--bg-primary);
+  }
+}
+
+
