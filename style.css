@@ -1489,8 +1489,8 @@ a.contact-link:hover i {
 footer.site-footer {
   position: relative;
   z-index: 1;
-  min-height: clamp(300px, 42vh, 460px);
-  padding: 64px 24px 72px;
+  min-height: clamp(330px, 42vh, 460px);
+  padding: clamp(52px, 5vw, 64px) clamp(20px, 3vw, 24px) clamp(122px, 13vw, 138px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1570,17 +1570,6 @@ footer.site-footer {
     radial-gradient(45% 30% at 22% 22%, #5c0d31 0%, transparent 70%),
     radial-gradient(40% 30% at 80% 30%, #3b1646 0%, transparent 70%),
     #050309;
-}
-
-@media (max-width: 700px) {
-  footer.site-footer {
-    min-height: clamp(260px, 38vh, 380px);
-    padding: 52px 20px 60px;
-  }
-
-  .footer-sub {
-    letter-spacing: 0.16em;
-  }
 }
 
 /* ---------- Rocket back-to-top ---------- */
@@ -3046,11 +3035,6 @@ h1, h2, h3, h4,
   opacity: 1;
 }
 
-@media (max-width: 700px) {
-  .footer-signature {
-    margin-bottom: 18px;
-  }
-}
 /* ============================================================
    Certificate viewer modal
    ============================================================ */
@@ -3326,7 +3310,6 @@ h1, h2, h3, h4,
    Mobile performance: keep native scroll smooth
    ============================================================ */
 @media (max-width: 768px), (pointer: coarse) {
-  .nebula-canvas,
   .projects-bg-field,
   .brush-control {
     display: none !important;
@@ -3383,15 +3366,6 @@ h1, h2, h3, h4,
     background: rgba(10, 10, 15, 0.92) !important;
   }
 
-  /* Footer signature name must fit on one line on small screens (canvas disabled on mobile) */
-  .footer-signature {
-    max-width: 100%;
-    margin-bottom: 14px;
-  }
-  .footer-mark {
-    font-size: clamp(28px, 9vw, 88px);
-    letter-spacing: -0.03em;
-  }
 }
 
 
@@ -3746,20 +3720,16 @@ h1, h2, h3, h4,
 /* ============================================================
    Footer turret — aim and fire at the signature
    ============================================================ */
-footer.site-footer {
-  padding-bottom: 138px;
-}
-
 .footer-turret-wrap {
   position: absolute;
   left: 50%;
-  bottom: 22px;
+  bottom: clamp(16px, 1.8vw, 22px);
   transform: translateX(-50%);
   z-index: 6;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 9px;
+  gap: clamp(6px, 0.8vw, 9px);
   pointer-events: none;
 }
 
@@ -3778,8 +3748,8 @@ footer.site-footer.is-aiming .turret-hint { color: rgba(255, 92, 138, 0.9); }
 
 .footer-turret {
   position: relative;
-  width: 78px;
-  height: 56px;
+  width: clamp(64px, 6.2vw, 78px);
+  height: clamp(48px, 4.6vw, 56px);
   padding: 0;
   border: 0;
   background: transparent;
@@ -3792,8 +3762,8 @@ footer.site-footer.is-aiming .turret-hint { color: rgba(255, 92, 138, 0.9); }
   position: absolute;
   left: 50%;
   bottom: 0;
-  width: 48px;
-  height: 19px;
+  width: clamp(42px, 3.8vw, 48px);
+  height: clamp(17px, 1.55vw, 19px);
   transform: translateX(-50%);
   border-radius: 11px 11px 6px 6px;
   background: linear-gradient(180deg, #332b44 0%, #171320 100%);
@@ -3804,10 +3774,10 @@ footer.site-footer.is-aiming .turret-hint { color: rgba(255, 92, 138, 0.9); }
 .turret-barrel {
   position: absolute;
   left: 50%;
-  bottom: 15px;
-  width: 11px;
-  height: 32px;
-  margin-left: -5.5px;
+  bottom: clamp(13px, 1.2vw, 15px);
+  width: clamp(10px, 0.9vw, 11px);
+  height: clamp(27px, 2.6vw, 32px);
+  margin-left: calc(-0.5 * clamp(10px, 0.9vw, 11px));
   transform-origin: 50% 100%;
   transform: rotate(0rad);
   border-radius: 5px;
@@ -3926,34 +3896,6 @@ footer.site-footer.is-firing .turret-barrel {
 @keyframes turretImpact {
   0%   { opacity: 1; scale: 0.3; }
   100% { opacity: 0; scale: 4.6; }
-}
-
-@media (max-width: 768px), (pointer: coarse) {
-  footer.site-footer {
-    padding-bottom: 122px;
-  }
-
-  .footer-turret-wrap {
-    bottom: 16px;
-    gap: 6px;
-  }
-
-  .footer-turret {
-    width: 64px;
-    height: 48px;
-  }
-
-  .turret-base {
-    width: 42px;
-    height: 17px;
-  }
-
-  .turret-barrel {
-    width: 10px;
-    height: 27px;
-    margin-left: -5px;
-    bottom: 13px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

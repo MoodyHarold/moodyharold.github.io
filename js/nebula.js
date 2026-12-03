@@ -395,17 +395,13 @@ void main(){
     const root = document.getElementById('nebulaZone') || document.getElementById('siteFooter');
     const canvas = document.getElementById('nebulaCanvas');
     if (!root || !canvas) return;
-    /* Skip heavy WebGL on touch/coarse pointers (mobile) for scroll perf. */
-    if (window.matchMedia('(pointer: coarse)').matches) {
-      canvas.remove();
-      root.classList.add('nebula-fallback');
-      return;
-    }
+    const isCoarse = window.matchMedia('(pointer: coarse)').matches;
 
     const preset = PRESETS[root.dataset.preset] || PRESETS.crimson;
     const P = Object.assign({}, DEFAULTS, preset);
 
-    const maxDpr = 2;
+    // Same sky on phones, at a lower resolution to keep scrolling smooth.
+    const maxDpr = isCoarse ? 1 : 2;
     const interactive = root.dataset.interactive !== 'false';
 
     const fail = () => {
