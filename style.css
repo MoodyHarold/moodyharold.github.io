@@ -3734,17 +3734,94 @@ h1, h2, h3, h4,
 }
 
 .turret-hint {
-  font-size: 0.58rem;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 92, 138, 0.38);
+  background: rgba(12, 8, 18, 0.78);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  font-size: 0.6rem;
   font-weight: 600;
-  letter-spacing: 0.16em;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: rgba(246, 226, 232, 0.42);
-  text-shadow: 0 1px 10px rgba(5, 3, 9, 0.9);
+  color: rgba(255, 214, 226, 0.92);
   white-space: nowrap;
-  transition: color 0.3s ease;
+  box-shadow: 0 0 22px rgba(255, 31, 90, 0.2);
+  animation: turretHintBob 2.4s ease-in-out infinite;
+  transition: color 0.3s ease, border-color 0.3s ease;
 }
 
-footer.site-footer.is-aiming .turret-hint { color: rgba(255, 92, 138, 0.9); }
+/* Pulsing dot inside the hint */
+.turret-hint::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5c8a;
+  box-shadow: 0 0 8px rgba(255, 31, 90, 0.9);
+  animation: turretHintPulse 1.4s ease-in-out infinite;
+}
+
+/* Little caret pointing at the turret */
+.turret-hint::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: rgba(12, 8, 18, 0.78);
+  border-right: 1px solid rgba(255, 92, 138, 0.38);
+  border-bottom: 1px solid rgba(255, 92, 138, 0.38);
+  transform: translateX(-50%) rotate(45deg);
+}
+
+footer.site-footer.is-aiming .turret-hint {
+  color: rgba(255, 92, 138, 0.95);
+  border-color: rgba(255, 31, 90, 0.7);
+  animation: none;
+}
+
+/* Pulsing "ready" ring around the turret */
+.footer-turret::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 4px;
+  width: 66px;
+  height: 66px;
+  transform: translateX(-50%);
+  border-radius: 50%;
+  border: 1px solid rgba(255, 92, 138, 0.55);
+  box-shadow: 0 0 24px rgba(255, 31, 90, 0.25);
+  pointer-events: none;
+  animation: turretReady 2.2s ease-out infinite;
+}
+
+footer.site-footer.is-aiming .footer-turret::before {
+  animation: none;
+  opacity: 0;
+}
+
+@keyframes turretHintBob {
+  0%, 100% { translate: 0 0; }
+  50% { translate: 0 -4px; }
+}
+
+@keyframes turretHintPulse {
+  0%, 100% { opacity: 1; scale: 1; }
+  50% { opacity: 0.4; scale: 0.7; }
+}
+
+@keyframes turretReady {
+  0% { opacity: 0.75; scale: 0.55; }
+  70% { opacity: 0; scale: 1.25; }
+  100% { opacity: 0; scale: 1.25; }
+}
 
 .footer-turret {
   position: relative;

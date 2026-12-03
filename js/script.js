@@ -917,7 +917,7 @@
       if (turretHint) {
         turretHint.textContent = aiming
           ? (finePointer ? 'Click to fire' : 'Tap to fire')
-          : 'Arm turret';
+          : 'Click to play';
       }
       // While aiming, the hover brush is off — only shots damage the name.
       if (window.FooterSignature && window.FooterSignature.setArmed) {
