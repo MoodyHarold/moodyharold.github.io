@@ -457,6 +457,17 @@
     }
   }
 
+  let lastSparkSfx = -1;
+
+  function intercept(x, y, color) {
+    burst(x, y, color || 'rgba(255,240,190,0.95)', 7, 180);
+    G.rings.push({ x, y, r: 2, max: 20, life: 0, dur: 0.22, color: '#ffe6a8' });
+    if (G.t - lastSparkSfx > 0.05) {
+      lastSparkSfx = G.t;
+      sfx.hit();
+    }
+  }
+
   function showBanner(text) {
     el.banner.textContent = text;
     el.banner.classList.add('show');
@@ -855,10 +866,33 @@
 
     // player bullets
     for (const b of G.bullets) {
+      const px = b.x;
+      const py = b.y;
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       if (b.y < -24 || b.x < -24 || b.x > W + 24) b.dead = true;
       if (b.dead) continue;
+
+      // gun shots collide with enemy fire instead of passing through it
+      const steps = Math.max(1, Math.min(4, Math.ceil(Math.hypot(b.x - px, b.y - py) / 7)));
+      for (let s = 1; s <= steps && !b.dead; s++) {
+        const tx = px + ((b.x - px) * s) / steps;
+        const ty = py + ((b.y - py) * s) / steps;
+        for (const ob of G.ebullets) {
+          if (ob.dead) continue;
+          const dx = tx - ob.x;
+          const dy = ty - ob.y;
+          const rr = b.r + ob.r + 1.5;
+          if (dx * dx + dy * dy < rr * rr) {
+            b.dead = true;
+            ob.dead = true;
+            intercept(tx, ty, hexA(ob.color, 0.95));
+            break;
+          }
+        }
+      }
+      if (b.dead) continue;
+
       for (const e of G.enemies) {
         if (e.dead) continue;
         if (dist2(b, e) < (b.r + e.r) * (b.r + e.r)) {
@@ -898,12 +932,29 @@
           damageEnemy(e, o.dmg);
         }
       }
+      // the blast sweeps enemy fire out of the air as it travels
+      for (const b of G.ebullets) {
+        if (b.dead) continue;
+        const dx = b.x - o.x;
+        const dy = b.y - o.y;
+        const rr = o.r + 34;
+        if (dx * dx + dy * dy < rr * rr) {
+          b.dead = true;
+          burst(b.x, b.y, 'rgba(199,125,255,0.95)', 3, 140);
+        }
+      }
       if (o.life <= 0 || o.y < 34) {
         o.dead = true;
         G.rings.push({ x: o.x, y: o.y, r: 12, max: 130, life: 0, dur: 0.5, color: '#c77dff' });
         burst(o.x, o.y, 'rgba(199,125,255,0.9)', 24, 300);
         for (const e of G.enemies) {
           if (!e.dead && dist2(o, e) < 130 * 130) damageEnemy(e, 4);
+        }
+        for (const b of G.ebullets) {
+          if (!b.dead && dist2(o, b) < 130 * 130) {
+            b.dead = true;
+            burst(b.x, b.y, 'rgba(199,125,255,0.9)', 2, 120);
+          }
         }
         G.shake = Math.max(G.shake, 9);
         sfx.explode(false);
