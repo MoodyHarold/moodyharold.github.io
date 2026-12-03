@@ -1003,6 +1003,13 @@
       aimAt(clientX, clientY);
       if (prefersReducedMotion) return;
 
+      // Turret audio lives in the game's synth engine; the click is the gesture.
+      const audio = window.SpaceRunAudio;
+      if (audio) {
+        if (power) audio.blast();
+        else audio.shot();
+      }
+
       if (power) startCooldown();
 
       const r = turretBtn.getBoundingClientRect();
@@ -1064,6 +1071,10 @@
         shot.remove();
         if (window.FooterSignature && window.FooterSignature.fireAt) {
           window.FooterSignature.fireAt(clientX, clientY, power);
+        }
+        if (window.SpaceRunAudio) {
+          if (power) window.SpaceRunAudio.boom(true);
+          else window.SpaceRunAudio.hit();
         }
 
         const blast = document.createElement('span');

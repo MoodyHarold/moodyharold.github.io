@@ -1608,4 +1608,13 @@
   el.mute.textContent = muted ? '∅' : '♪';
   el.mute.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
   updateBest();
+
+  // The footer turret borrows the same synth voices, so site shots and game
+  // shots share one audio engine and one mute preference.
+  window.SpaceRunAudio = {
+    shot() { ensureAudio(); sfx.shoot(); },
+    blast() { ensureAudio(); sfx.blast(); },
+    boom(big) { ensureAudio(); sfx.explode(!!big); },
+    hit() { ensureAudio(); sfx.hit(); },
+  };
 })();
