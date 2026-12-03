@@ -15,6 +15,8 @@
   const ctx = canvas.getContext('2d', { alpha: true });
   const nebula = document.getElementById('nebulaCanvas');
   const launchBtn = document.getElementById('launchGame');
+  const gameFab = document.getElementById('gameFab');
+  const heroPlayBtn = document.getElementById('heroPlayGame');
 
   const el = {
     start: $('#gameStart'),
@@ -1809,7 +1811,15 @@
     ensureAudio();
     homeParent = nebula ? nebula.parentNode : null;
     homeNext = nebula ? nebula.nextSibling : null;
+    overlay.classList.remove('is-entered', 'is-leaving');
     overlay.hidden = false;
+    // force a reflow so the enter transition runs from the hidden state
+    void overlay.offsetWidth;
+    requestAnimationFrame(() => {
+      overlay.classList.add('is-entering');
+      requestAnimationFrame(() => overlay.classList.add('is-entered'));
+      setTimeout(() => overlay.classList.remove('is-entering'), 420);
+    });
     el.start.hidden = false;
     el.pause.hidden = true;
     el.over.hidden = true;
@@ -1843,16 +1853,21 @@
     if (mode === 'closed') return;
     stopLoop();
     stopPadLoop();
-    if (nebula && homeParent) homeParent.insertBefore(nebula, homeNext);
-    window.dispatchEvent(new Event('nebula:layout'));
-    overlay.hidden = true;
     mode = 'closed';
-    touchTarget = null;
-    touchBoost = false;
-    document.body.classList.remove('game-active');
-    document.documentElement.classList.remove('game-active');
-    if (window.MHScroll) window.MHScroll.start();
-    if (launchBtn) launchBtn.focus({ preventScroll: true });
+    overlay.classList.remove('is-entered', 'is-entering');
+    overlay.classList.add('is-leaving');
+    setTimeout(() => {
+      if (nebula && homeParent) homeParent.insertBefore(nebula, homeNext);
+      window.dispatchEvent(new Event('nebula:layout'));
+      overlay.hidden = true;
+      overlay.classList.remove('is-leaving');
+      touchTarget = null;
+      touchBoost = false;
+      document.body.classList.remove('game-active');
+      document.documentElement.classList.remove('game-active');
+      if (window.MHScroll) window.MHScroll.start();
+      if (launchBtn) launchBtn.focus({ preventScroll: true });
+    }, 520);
   }
 
   function startGame() {
@@ -2136,6 +2151,20 @@
   /* ---------- buttons ---------- */
   if (launchBtn) {
     launchBtn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openGame();
+    });
+  }
+  if (gameFab) {
+    gameFab.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      openGame();
+    });
+  }
+  if (heroPlayBtn) {
+    heroPlayBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
       openGame();

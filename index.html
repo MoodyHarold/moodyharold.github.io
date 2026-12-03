@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=50">
+  <link rel="stylesheet" href="style.css?v=51">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -84,6 +84,7 @@
         <div class="hero-buttons">
           <a href="#projects" class="btn btn-primary">View Projects</a>
           <a href="#contact" class="btn btn-outline">Get in Touch</a>
+          <button type="button" class="btn btn-outline" id="heroPlayGame"><i class="fas fa-gamepad"></i> Play Space Run</button>
         </div>
       </div>
     </div>
@@ -363,7 +364,7 @@
     </div>
     <button class="footer-game-launch" id="launchGame" type="button" aria-label="Launch the Space Run shooting game">
       <span class="footer-game-glyph" aria-hidden="true"></span>
-      Game
+      Play Space Run
     </button>
   </footer>
 
@@ -525,12 +526,16 @@
   </div>
 
   <button class="rocket-top" id="rocketTop" aria-label="Back to top"><i class="fas fa-arrow-up" aria-hidden="true"></i></button>
+  <button class="game-fab" id="gameFab" type="button" aria-label="Play Space Run">
+    <i class="fas fa-gamepad" aria-hidden="true"></i>
+    <span class="game-fab-label">Play</span>
+  </button>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/nebula.js?v=6"></script>
+  <script src="js/nebula.js?v=7"></script>
   <script src="js/footer-particles.js?v=9"></script>
   <script src="js/script.js?v=37"></script>
-  <script src="js/game.js?v=15"></script>
+  <script src="js/game.js?v=16"></script>
 </body>
 </html>

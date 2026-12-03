@@ -653,7 +653,7 @@ void main(){
         visible = entries.some(e => e.isIntersecting);
         wake();
       });
-      io.observe(root);
+      io.observe(canvas);
     }
     document.addEventListener('visibilitychange', wake);
 
