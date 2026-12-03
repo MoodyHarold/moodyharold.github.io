@@ -123,97 +123,242 @@
   }
 
   /* ---------- audio ---------- */
+  // Each weapon is layered from three parts: a filtered noise transient,
+  // a saturated low thump, and a short mechanical tail. That is what makes
+  // a shot read as a gun or a blast instead of a beep.
   let ac = null;
   let master = null;
+  let comp = null;
+  let space = null;
   let noiseBuf = null;
+  let driveCurve = null;
   let lastShotSfx = 0;
+  let lastHitSfx = 0;
 
   function ensureAudio() {
-    if (!ac) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      ac = new AC();
-      master = ac.createGain();
-      master.gain.value = muted ? 0 : 0.5;
-      master.connect(ac.destination);
+    if (ac) {
+      if (ac.state === 'suspended') ac.resume();
+      return;
     }
-    if (ac.state === 'suspended') ac.resume();
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ac = new AC();
+
+    master = ac.createGain();
+    master.gain.value = muted ? 0 : 0.62;
+
+    comp = ac.createDynamicsCompressor();
+    comp.threshold.value = -20;
+    comp.knee.value = 16;
+    comp.ratio.value = 7;
+    comp.attack.value = 0.002;
+    comp.release.value = 0.18;
+
+    const hp = ac.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 26;
+    master.connect(hp);
+    hp.connect(comp);
+    comp.connect(ac.destination);
+
+    // A short feedback delay acts as the room for blasts and lasers.
+    space = ac.createGain();
+    const delay = ac.createDelay(0.3);
+    delay.delayTime.value = 0.085;
+    const fb = ac.createGain();
+    fb.gain.value = 0.18;
+    const wet = ac.createGain();
+    wet.gain.value = 0.7;
+    space.connect(delay);
+    delay.connect(fb);
+    fb.connect(delay);
+    delay.connect(wet);
+    wet.connect(master);
+
+    // Soft saturation, used on the sub-bass layers.
+    const n = 1024;
+    driveCurve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / (n - 1) - 1;
+      driveCurve[i] = Math.tanh(x * 2.6) / Math.tanh(2.6);
+    }
+
+    noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate), ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
 
-  function tone(freq, endFreq, dur, type, vol, delay = 0) {
-    if (!ac || muted) return;
-    const t0 = ac.currentTime + delay;
-    const o = ac.createOscillator();
-    const g = ac.createGain();
-    o.type = type;
-    o.frequency.setValueAtTime(Math.max(20, freq), t0);
-    o.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t0 + dur);
-    g.gain.setValueAtTime(0.0001, t0);
-    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
-    o.connect(g);
-    g.connect(master);
-    o.start(t0);
-    o.stop(t0 + dur + 0.03);
+  function route(node, wet, pan) {
+    let out = node;
+    if (pan && ac.createStereoPanner) {
+      const p = ac.createStereoPanner();
+      p.pan.value = pan;
+      node.connect(p);
+      out = p;
+    }
+    out.connect(master);
+    if (wet) {
+      const send = ac.createGain();
+      send.gain.value = wet;
+      out.connect(send);
+      send.connect(space);
+    }
   }
 
-  function noise(dur, vol, cutoff) {
+  function noiseBurst(t0, dur, vol, type, freq, endFreq, q, wet, pan) {
     if (!ac || muted) return;
-    if (!noiseBuf) {
-      noiseBuf = ac.createBuffer(1, Math.floor(ac.sampleRate * 0.5), ac.sampleRate);
-      const d = noiseBuf.getChannelData(0);
-      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    }
-    const t0 = ac.currentTime;
     const src = ac.createBufferSource();
     src.buffer = noiseBuf;
+    src.loop = true;
     const f = ac.createBiquadFilter();
-    f.type = 'lowpass';
-    f.frequency.value = cutoff;
+    f.type = type;
+    f.Q.value = q || 0.7;
+    f.frequency.setValueAtTime(Math.max(40, freq), t0);
+    if (endFreq) f.frequency.exponentialRampToValueAtTime(Math.max(40, endFreq), t0 + dur);
     const g = ac.createGain();
-    g.gain.setValueAtTime(vol, t0);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.004);
     g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
     src.connect(f);
     f.connect(g);
-    g.connect(master);
-    src.start(t0);
-    src.stop(t0 + dur + 0.02);
+    route(g, wet, pan);
+    src.start(t0, Math.random() * 0.8);
+    src.stop(t0 + dur + 0.04);
+  }
+
+  function osc(t0, type, f0, f1, dur, vol, wet, pan, attack) {
+    if (!ac || muted) return;
+    const o = ac.createOscillator();
+    o.type = type;
+    o.frequency.setValueAtTime(Math.max(20, f0), t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + dur);
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + (attack || 0.005));
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g);
+    route(g, wet, pan);
+    o.start(t0);
+    o.stop(t0 + dur + 0.04);
+  }
+
+  function sub(t0, f0, f1, dur, vol, wet) {
+    if (!ac || muted) return;
+    const o = ac.createOscillator();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f0, t0);
+    o.frequency.exponentialRampToValueAtTime(Math.max(18, f1), t0 + dur);
+    const sh = ac.createWaveShaper();
+    sh.curve = driveCurve;
+    sh.oversample = '2x';
+    const g = ac.createGain();
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(sh);
+    sh.connect(g);
+    route(g, wet, 0);
+    o.start(t0);
+    o.stop(t0 + dur + 0.04);
   }
 
   const sfx = {
     shoot() {
       const now = performance.now();
-      if (now - lastShotSfx < 95) return;
+      if (now - lastShotSfx < 90) return;
       lastShotSfx = now;
-      tone(880, 540, 0.06, 'square', 0.045);
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      const pitch = rand(0.94, 1.07);
+      const pan = rand(-0.22, 0.22);
+      // crack, body, thump, mechanical click
+      noiseBurst(t0, 0.05, 0.3, 'bandpass', 2400 * pitch, 1500, 1.2, 0.04, pan);
+      noiseBurst(t0, 0.13, 0.16, 'lowpass', 1500, 320, 0.8, 0.1, pan);
+      sub(t0, 165 * pitch, 52, 0.12, 0.34, 0.04);
+      osc(t0, 'square', 3400 * pitch, 1200, 0.018, 0.04, 0, pan, 0.001);
     },
-    enemy() { tone(320, 180, 0.12, 'sawtooth', 0.05); },
+    hit() {
+      const now = performance.now();
+      if (now - lastHitSfx < 55) return;
+      lastHitSfx = now;
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      noiseBurst(t0, 0.035, 0.16, 'bandpass', 3200, 2000, 2.4, 0, 0);
+      osc(t0, 'triangle', 900, 600, 0.04, 0.055, 0, 0, 0.001);
+    },
+    enemy() {
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      const pitch = rand(0.94, 1.08);
+      osc(t0, 'square', 660 * pitch, 200, 0.12, 0.06, 0.08, rand(-0.25, 0.25), 0.002);
+      noiseBurst(t0, 0.06, 0.045, 'bandpass', 1500, 800, 2, 0, 0);
+    },
     explode(big) {
-      noise(big ? 0.7 : 0.28, big ? 0.5 : 0.22, big ? 700 : 1100);
-      tone(big ? 150 : 210, 40, big ? 0.6 : 0.25, 'sine', big ? 0.4 : 0.16);
-    },
-    pickup() {
-      tone(660, 660, 0.09, 'sine', 0.12);
-      tone(990, 990, 0.14, 'sine', 0.1, 0.07);
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      const dur = big ? 0.95 : 0.34;
+      noiseBurst(t0, dur, big ? 0.58 : 0.26, 'lowpass', big ? 3400 : 2400, big ? 110 : 320, 0.8, big ? 0.55 : 0.2, rand(-0.2, 0.2));
+      sub(t0, big ? 120 : 160, big ? 22 : 46, dur, big ? 0.55 : 0.28, big ? 0.25 : 0.06);
+      noiseBurst(t0 + 0.008, 0.07, big ? 0.34 : 0.16, 'bandpass', big ? 2200 : 1800, 800, 1.1, 0.15, 0);
+      if (big) noiseBurst(t0 + 0.18, 0.6, 0.2, 'lowpass', 1200, 70, 0.9, 0.5, 0);
     },
     hurt() {
-      noise(0.3, 0.3, 900);
-      tone(220, 50, 0.4, 'sawtooth', 0.22);
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      sub(t0, 230, 40, 0.45, 0.35, 0.12);
+      noiseBurst(t0, 0.36, 0.28, 'lowpass', 1600, 180, 0.8, 0.2, 0);
+      osc(t0, 'sawtooth', 300, 70, 0.32, 0.1, 0.15, 0, 0.002);
     },
-    shieldHit() { tone(520, 260, 0.18, 'triangle', 0.14); },
+    shieldHit() {
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      osc(t0, 'triangle', 1500, 820, 0.22, 0.11, 0.3, 0, 0.002);
+      noiseBurst(t0, 0.14, 0.07, 'highpass', 3800, 2600, 0.8, 0.25, 0);
+      sub(t0, 240, 120, 0.16, 0.12, 0.05);
+    },
     laser() {
-      tone(260, 1500, 0.35, 'sawtooth', 0.14);
-      noise(0.45, 0.12, 2600);
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      osc(t0, 'sawtooth', 2400, 220, 0.24, 0.2, 0.35, 0);
+      osc(t0 + 0.005, 'square', 1200, 130, 0.3, 0.12, 0.3, 0);
+      noiseBurst(t0, 0.32, 0.16, 'bandpass', 3600, 900, 3, 0.3, 0);
+      osc(t0 + 0.04, 'sawtooth', 92, 70, 0.65, 0.06, 0.12, 0, 0.06);
+      osc(t0 + 0.05, 'sine', 184, 150, 0.6, 0.05, 0.1, 0, 0.06);
     },
-    blast() { tone(140, 40, 0.5, 'sine', 0.3); noise(0.35, 0.14, 500); },
+    blast() {
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      noiseBurst(t0, 0.22, 0.35, 'bandpass', 900, 220, 0.9, 0.25, 0);
+      sub(t0, 190, 34, 0.55, 0.42, 0.18);
+      osc(t0, 'sawtooth', 420, 70, 0.4, 0.1, 0.3, 0, 0.01);
+      noiseBurst(t0 + 0.02, 0.5, 0.2, 'lowpass', 700, 90, 0.9, 0.25, 0);
+    },
     nova() {
-      noise(0.8, 0.34, 2200);
-      tone(900, 120, 0.7, 'sine', 0.22);
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      noiseBurst(t0, 0.9, 0.5, 'lowpass', 5200, 110, 0.7, 0.55, 0);
+      sub(t0, 95, 22, 0.95, 0.55, 0.3);
+      osc(t0, 'sawtooth', 1600, 70, 0.7, 0.16, 0.4, 0, 0.004);
+      noiseBurst(t0, 0.1, 0.28, 'highpass', 5200, 2400, 0.7, 0.55, 0);
+      noiseBurst(t0 + 0.12, 0.7, 0.22, 'lowpass', 1600, 80, 0.8, 0.5, 0);
+    },
+    pickup() {
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      osc(t0, 'sine', 880, 880, 0.1, 0.09, 0.15, 0, 0.004);
+      osc(t0 + 0.075, 'sine', 1320, 1320, 0.18, 0.08, 0.2, 0, 0.004);
+      osc(t0 + 0.075, 'triangle', 660, 660, 0.2, 0.03, 0.2, 0, 0.004);
+      noiseBurst(t0, 0.2, 0.025, 'highpass', 5200, 3200, 0.7, 0.25, 0);
     },
     wave() {
-      tone(300, 300, 0.12, 'triangle', 0.1);
-      tone(450, 450, 0.12, 'triangle', 0.1, 0.11);
-      tone(600, 600, 0.18, 'triangle', 0.1, 0.22);
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      const notes = [196, 294, 392];
+      notes.forEach((f, i) => {
+        const d = 0.22 + i * 0.06;
+        osc(t0 + i * 0.14, 'sawtooth', f, f, d, 0.06, 0.18, 0, 0.02);
+        osc(t0 + i * 0.14, 'triangle', f * 2, f * 2, d, 0.02, 0.12, 0, 0.02);
+      });
     },
   };
 
@@ -696,6 +841,7 @@
       for (const e of G.enemies) {
         if (e.dead) continue;
         if (dist2(b, e) < (b.r + e.r) * (b.r + e.r)) {
+          sfx.hit();
           damageEnemy(e, b.dmg);
           if (!b.pierce) b.dead = true;
           break;
@@ -1333,7 +1479,7 @@
   function toggleMute() {
     muted = !muted;
     try { localStorage.setItem('mh-space-muted', muted ? '1' : '0'); } catch (e) { /* ignore */ }
-    if (master) master.gain.value = muted ? 0 : 0.5;
+    if (master) master.gain.value = muted ? 0 : 0.62;
     el.mute.textContent = muted ? '∅' : '♪';
     el.mute.setAttribute('aria-label', muted ? 'Unmute sound' : 'Mute sound');
   }
