@@ -803,6 +803,54 @@
     card.addEventListener('touchcancel', resetTilt, { passive: true });
   });
 
+  /* ---------- Custom cursor over the hero ---------- */
+  const heroCursor = $('#heroCursor');
+  if (heroCursor && heroSection && window.matchMedia('(pointer: fine)').matches) {
+    document.body.classList.add('has-hero-cursor');
+    const cursorDot = $('.hero-cursor-dot', heroCursor);
+    const cursorRing = $('.hero-cursor-ring', heroCursor);
+    const navEl = $('.navbar');
+    let cx = -200;
+    let cy = -200;
+    let rx = -200;
+    let ry = -200;
+    let ringRaf = null;
+    const lag = prefersReducedMotion ? 1 : 0.2;
+
+    const renderRing = () => {
+      rx += (cx - rx) * lag;
+      ry += (cy - ry) * lag;
+      cursorRing.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
+      if (Math.abs(cx - rx) > 0.3 || Math.abs(cy - ry) > 0.3) {
+        ringRaf = requestAnimationFrame(renderRing);
+      } else {
+        ringRaf = null;
+      }
+    };
+
+    const moveCursor = e => {
+      const h = heroSection.getBoundingClientRect();
+      const navBottom = navEl ? navEl.getBoundingClientRect().bottom : 0;
+      const inside = e.clientX >= h.left && e.clientX <= h.right &&
+        e.clientY >= h.top && e.clientY <= h.bottom && e.clientY > navBottom;
+      if (!inside) {
+        heroCursor.classList.remove('is-visible');
+        return;
+      }
+      heroCursor.classList.add('is-visible');
+      cx = e.clientX;
+      cy = e.clientY;
+      cursorDot.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
+      if (!ringRaf) ringRaf = requestAnimationFrame(renderRing);
+      const target = e.target;
+      heroCursor.classList.toggle('is-hover', !!(target && target.closest && target.closest('a, button, .brush-control')));
+    };
+
+    window.addEventListener('pointermove', moveCursor, { passive: true });
+    window.addEventListener('pointerdown', moveCursor, { passive: true });
+    document.addEventListener('mouseleave', () => heroCursor.classList.remove('is-visible'));
+  }
+
   /* ---------- Smooth scroll (Lenis) ---------- */
   if (typeof Lenis !== 'undefined' && !prefersReducedMotion && !isCoarsePointer) {
     try {
