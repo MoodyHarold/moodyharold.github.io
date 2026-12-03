@@ -443,6 +443,10 @@
       rings: [],
       texts: [],
       dust: [],
+      rocks: [],
+      holes: [],
+      rockCd: 2.4,
+      holeCd: 19,
     };
     for (let i = 0; i < 54; i++) {
       G.dust.push({
@@ -560,6 +564,7 @@
       burst(b.x, b.y, 'rgba(190,240,255,0.9)', 2, 90);
     }
     for (const e of G.enemies) damageEnemy(e, e.boss ? 22 : 13);
+    for (const rk of G.rocks) damageRock(rk, rk.big ? 22 : 13);
     G.rings.push({ x: p.x, y: p.y, r: 18, max: Math.max(W, H), life: 0, dur: 0.85, color: '#bff6ff' });
     sfx.nova();
     showToast('Nova surge');
@@ -710,6 +715,68 @@
     sfx.wave();
   }
 
+  /* ---------- rocks & black holes ---------- */
+  function damageRock(rk, dmg) {
+    if (!rk || rk.dead) return;
+    rk.hp -= dmg;
+    rk.hit = 0.08;
+    if (rk.hp <= 0) killRock(rk);
+  }
+
+  function killRock(rk) {
+    if (!rk || rk.dead) return;
+    rk.dead = true;
+    const gained = rk.big ? 120 : 40;
+    const pts = Math.round(gained * G.comboMul);
+    G.score += pts;
+    G.combo++;
+    G.comboMul = 1 + Math.min(3, Math.floor(G.combo / 6) * 0.5);
+    G.texts.push({ x: rk.x, y: rk.y, text: `+${pts}`, life: 0.7, max: 0.7, color: '#c9d6e8' });
+    burst(rk.x, rk.y, rk.big ? '#c9d6e8' : '#a8b6cc', rk.big ? 26 : 10, rk.big ? 300 : 170);
+    G.shake = Math.min(26, G.shake + (rk.big ? 6 : 2));
+    sfx.explode(false);
+  }
+
+  function spawnRock() {
+    const big = Math.random() < 0.22;
+    const r = big ? rand(26, 44) : rand(12, 22);
+    const hp = big ? 6 + Math.floor((G.wave - 1) * 0.5) : 2 + Math.floor((G.wave - 1) * 0.3);
+    const verts = big ? 7 + Math.floor(Math.random() * 3) : 5 + Math.floor(Math.random() * 3);
+    const radii = [];
+    for (let i = 0; i < verts; i++) radii.push(0.7 + Math.random() * 0.45);
+    G.rocks.push({
+      x: rand(60, W - 60),
+      y: -r - 20,
+      r,
+      vx: rand(-22, 22),
+      vy: rand(44, 88) + G.wave * 1.5,
+      spin: rand(-1.1, 1.1),
+      angle: rand(0, Math.PI * 2),
+      hp,
+      maxHp: hp,
+      dead: false,
+      big,
+      verts,
+      radii,
+      hit: 0,
+      seed: Math.random() * 1000,
+    });
+  }
+
+  function spawnHole() {
+    if (G.holes.filter(h => !h.dead).length >= 2) return;
+    G.holes.push({
+      x: rand(W * 0.22, W * 0.78),
+      y: -90,
+      r: rand(30, 48),
+      pull: rand(2000, 2900),
+      vy: rand(16, 30),
+      spin: (Math.random() < 0.5 ? -1 : 1) * rand(0.7, 1.3),
+      angle: rand(0, Math.PI * 2),
+      dead: false,
+    });
+  }
+
   function dropPowerup(x, y, forced) {
     const r = Math.random();
     let kind = forced;
@@ -853,6 +920,21 @@
         p.vx = 0;
       }
       p.vy = 0;
+      // black holes still pull while touch-flying
+      for (const h of G.holes) {
+        if (h.dead) continue;
+        const dx = h.x - p.x;
+        const dy = h.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const pullR = h.r * 7;
+        if (d < pullR) {
+          const t = 1 - d / pullR;
+          const force = h.pull * t * t;
+          p.x += (dx / d) * force * dt * dt * 0.6;
+          p.y += (dy / d) * force * dt * dt * 0.6;
+          if (d < h.r * 1.7) damagePlayer(12);
+        }
+      }
     } else {
       let ax = (right ? 1 : 0) - (left ? 1 : 0) + pad.x;
       let ay = (down ? 1 : 0) - (up ? 1 : 0) + pad.y;
@@ -861,6 +943,21 @@
       const k = 1 - Math.exp(-dt * 14);
       p.vx += (ax * speed - p.vx) * k;
       p.vy += (ay * speed - p.vy) * k;
+      // black holes pull the ship off course
+      for (const h of G.holes) {
+        if (h.dead) continue;
+        const dx = h.x - p.x;
+        const dy = h.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const pullR = h.r * 7;
+        if (d < pullR) {
+          const t = 1 - d / pullR;
+          const force = h.pull * t * t / Math.max(d, h.r * 0.6);
+          p.vx += (dx / d) * force * dt;
+          p.vy += (dy / d) * force * dt;
+          if (d < h.r * 1.7) damagePlayer(12);
+        }
+      }
       p.x += p.vx * dt;
       p.y += p.vy * dt;
     }
@@ -892,6 +989,20 @@
       if (G.enemies.length > 12) G.spawnCd += 0.3 * (G.enemies.length - 12);
     }
 
+    // rocks
+    G.rockCd -= dt;
+    if (G.rockCd <= 0) {
+      spawnRock();
+      G.rockCd = rand(2.6, 4.2);
+      if (G.rocks.length > 6) G.rockCd += 0.6 * (G.rocks.length - 6);
+    }
+    // black holes (rare, slow, heavy)
+    G.holeCd -= dt;
+    if (G.holeCd <= 0) {
+      spawnHole();
+      G.holeCd = rand(18, 26);
+    }
+
     // dust
     for (const d of G.dust) {
       d.y += (26 + d.d * 250) * dt;
@@ -905,6 +1016,20 @@
     for (const b of G.bullets) {
       const px = b.x;
       const py = b.y;
+      // black holes bend shots slightly
+      for (const h of G.holes) {
+        if (h.dead) continue;
+        const dx = h.x - b.x;
+        const dy = h.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const pullR = h.r * 5;
+        if (d < pullR) {
+          const t = 1 - d / pullR;
+          const f = h.pull * 0.28 * t * t / Math.max(d, h.r * 0.5);
+          b.vx += (dx / d) * f * dt;
+          b.vy += (dy / d) * f * dt;
+        }
+      }
       b.x += b.vx * dt;
       b.y += b.vy * dt;
       if (b.y < -24 || b.x < -24 || b.x > W + 24) b.dead = true;
@@ -939,6 +1064,16 @@
           break;
         }
       }
+      if (b.dead) continue;
+      for (const rk of G.rocks) {
+        if (rk.dead) continue;
+        if (dist2(b, rk) < (b.r + rk.r) * (b.r + rk.r)) {
+          sfx.hit();
+          damageRock(rk, b.dmg);
+          if (!b.pierce) b.dead = true;
+          break;
+        }
+      }
     }
 
     // laser beam
@@ -946,6 +1081,10 @@
       for (const e of G.enemies) {
         if (e.dead) continue;
         if (Math.abs(e.x - p.x) < e.r + 13 && e.y < p.y) damageEnemy(e, 30 * dt);
+      }
+      for (const rk of G.rocks) {
+        if (rk.dead) continue;
+        if (Math.abs(rk.x - p.x) < rk.r + 13 && rk.y < p.y) damageRock(rk, 30 * dt);
       }
       for (const b of G.ebullets) {
         if (Math.abs(b.x - p.x) < 20 && b.y < p.y) {
@@ -980,12 +1119,23 @@
           burst(b.x, b.y, 'rgba(199,125,255,0.95)', 3, 140);
         }
       }
+      // blast knocks rocks
+      for (const rk of G.rocks) {
+        if (rk.dead || o.hits.has(rk)) continue;
+        if (dist2(o, rk) < (o.r + rk.r) * (o.r + rk.r)) {
+          o.hits.add(rk);
+          damageRock(rk, o.dmg);
+        }
+      }
       if (o.life <= 0 || o.y < 34) {
         o.dead = true;
         G.rings.push({ x: o.x, y: o.y, r: 12, max: 130, life: 0, dur: 0.5, color: '#c77dff' });
         burst(o.x, o.y, 'rgba(199,125,255,0.9)', 24, 300);
         for (const e of G.enemies) {
           if (!e.dead && dist2(o, e) < 145 * 145) damageEnemy(e, 7);
+        }
+        for (const rk of G.rocks) {
+          if (!rk.dead && dist2(o, rk) < 145 * 145) damageRock(rk, 7);
         }
         for (const b of G.ebullets) {
           if (!b.dead && dist2(o, b) < 145 * 145) {
@@ -1050,6 +1200,40 @@
       if (e.y > H + 90 || e.x < -140 || e.x > W + 140) e.dead = true;
     }
 
+    // rocks
+    for (const rk of G.rocks) {
+      if (rk.dead) continue;
+      rk.angle += rk.spin * dt;
+      rk.x += rk.vx * dt;
+      rk.y += rk.vy * dt;
+      // gentle bounce off side walls
+      if (rk.x < rk.r + 8) { rk.x = rk.r + 8; rk.vx = Math.abs(rk.vx); }
+      if (rk.x > W - rk.r - 8) { rk.x = W - rk.r - 8; rk.vx = -Math.abs(rk.vx); }
+      if (rk.hit > 0) rk.hit -= dt;
+      if (rk.y > H + rk.r + 40) rk.dead = true;
+      // crash into the ship
+      if (dist2(rk, p) < (rk.r + 12) * (rk.r + 12)) {
+        damagePlayer(rk.big ? 22 : 14);
+        killRock(rk);
+      }
+    }
+
+    // black holes
+    for (const h of G.holes) {
+      if (h.dead) continue;
+      h.y += h.vy * dt;
+      h.angle += h.spin * dt;
+      if (h.y > H + h.r + 80) h.dead = true;
+      // enemy fire gets swallowed
+      for (const b of G.ebullets) {
+        if (b.dead) continue;
+        const dx = h.x - b.x;
+        const dy = h.y - b.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d < h.r * 1.3) { b.dead = true; burst(b.x, b.y, 'rgba(120,100,180,0.8)', 2, 90); }
+      }
+    }
+
     // enemy bullets
     for (const b of G.ebullets) {
       if (b.dead) continue;
@@ -1097,6 +1281,8 @@
 
     G.bullets = G.bullets.filter(o => !o.dead);
     G.ebullets = G.ebullets.filter(o => !o.dead);
+    G.rocks = G.rocks.filter(o => !o.dead);
+    G.holes = G.holes.filter(o => !o.dead);
     G.blasts = G.blasts.filter(o => !o.dead);
     G.enemies = G.enemies.filter(o => !o.dead);
     G.powerups = G.powerups.filter(o => !o.dead);
@@ -1401,6 +1587,103 @@
     c.restore();
   }
 
+  function drawHoles(c) {
+    for (const h of G.holes) {
+      c.save();
+      c.translate(h.x, h.y);
+      // accretion disk
+      c.globalCompositeOperation = 'lighter';
+      const diskR = h.r * 2.6;
+      c.save();
+      c.rotate(h.angle);
+      const grad = c.createRadialGradient(0, 0, h.r * 0.9, 0, 0, diskR);
+      grad.addColorStop(0, 'rgba(255,180,90,0.0)');
+      grad.addColorStop(0.35, 'rgba(255,150,60,0.35)');
+      grad.addColorStop(0.7, 'rgba(180,90,255,0.28)');
+      grad.addColorStop(1, 'rgba(80,40,160,0)');
+      c.fillStyle = grad;
+      c.beginPath();
+      c.ellipse(0, 0, diskR, diskR * 0.32, 0, 0, Math.PI * 2);
+      c.fill();
+      c.restore();
+      // dark core
+      c.globalCompositeOperation = 'source-over';
+      const core = c.createRadialGradient(0, 0, 0, 0, 0, h.r);
+      core.addColorStop(0, 'rgba(0,0,0,0.95)');
+      core.addColorStop(0.6, 'rgba(10,0,20,0.9)');
+      core.addColorStop(1, 'rgba(40,10,60,0.0)');
+      c.fillStyle = core;
+      c.beginPath();
+      c.arc(0, 0, h.r, 0, Math.PI * 2);
+      c.fill();
+      // photon ring
+      c.strokeStyle = 'rgba(255,220,160,0.7)';
+      c.lineWidth = 1.6;
+      c.beginPath();
+      c.arc(0, 0, h.r * 1.05, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = 0.5;
+      c.strokeStyle = 'rgba(180,120,255,0.6)';
+      c.lineWidth = 1;
+      c.beginPath();
+      c.arc(0, 0, h.r * 1.35, 0, Math.PI * 2);
+      c.stroke();
+      c.globalAlpha = 1;
+      c.restore();
+    }
+  }
+
+  function drawRocks(c) {
+    for (const rk of G.rocks) {
+      c.save();
+      c.translate(rk.x, rk.y);
+      c.rotate(rk.angle);
+      const flash = rk.hit > 0;
+      c.globalCompositeOperation = 'lighter';
+      const gs = rk.r * 3;
+      c.drawImage(glow(flash ? 'rgba(255,255,255,0.5)' : 'rgba(160,170,190,0.35)'), -gs / 2, -gs / 2, gs, gs);
+      c.globalCompositeOperation = 'source-over';
+      c.beginPath();
+      for (let i = 0; i < rk.verts; i++) {
+        const a = (i / rk.verts) * Math.PI * 2;
+        const rr = rk.r * rk.radii[i];
+        const px = Math.cos(a) * rr;
+        const py = Math.sin(a) * rr;
+        if (i === 0) c.moveTo(px, py);
+        else c.lineTo(px, py);
+      }
+      c.closePath();
+      c.fillStyle = flash ? 'rgba(255,255,255,0.85)' : (rk.big ? '#2a2f3a' : '#1f2430');
+      c.fill();
+      c.strokeStyle = flash ? '#ffffff' : (rk.big ? '#9aa6b8' : '#7a8699');
+      c.lineWidth = 1.5;
+      c.stroke();
+      // craters
+      if (!flash) {
+        c.globalAlpha = 0.35;
+        c.fillStyle = '#0a0d14';
+        for (let i = 0; i < (rk.big ? 3 : 2); i++) {
+          const a = (i + 0.5) * 2.1 + rk.seed;
+          const rr = rk.r * 0.22;
+          const cx = Math.cos(a) * rk.r * 0.35;
+          const cy = Math.sin(a) * rk.r * 0.35;
+          c.beginPath();
+          c.arc(cx, cy, rr, 0, Math.PI * 2);
+          c.fill();
+        }
+        c.globalAlpha = 1;
+      }
+      if (rk.hp < rk.maxHp) {
+        const bw = rk.r * 1.6;
+        c.fillStyle = 'rgba(255,255,255,0.18)';
+        c.fillRect(-bw / 2, -rk.r - 10, bw, 2);
+        c.fillStyle = '#c9d6e8';
+        c.fillRect(-bw / 2, -rk.r - 10, bw * (rk.hp / rk.maxHp), 2);
+      }
+      c.restore();
+    }
+  }
+
   function render() {
     const c = ctx;
     c.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1413,6 +1696,8 @@
     c.save();
     c.translate(ox, oy);
     drawDust(c);
+    drawHoles(c);
+    drawRocks(c);
     drawPowerups(c);
     drawEnemies(c);
     drawBlasts(c);
