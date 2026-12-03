@@ -49,6 +49,7 @@
     hullBar: $('#hullBar'),
     hullFill: $('#gameHullFill'),
     hullVal: $('#gameHullVal'),
+    padNote: $('#gamePadNote'),
     shields: $('#gameShields'),
     speedGauge: $('#speedGauge'),
     speedArc: $('#speedArc'),
@@ -87,6 +88,11 @@
   const keys = Object.create(null);
   let touchTarget = null;
   let touchBoost = false;
+
+  // Gamepad state, polled while the overlay is open.
+  const PAD_DEADZONE = 0.24;
+  const pad = { active: false, x: 0, y: 0, boost: false, buttons: [], raf: 0 };
+  let padConnected = false;
 
   let best = 0;
   let muted = false;
@@ -830,7 +836,7 @@
     const right = keys.ArrowRight || keys.KeyD;
     const up = keys.ArrowUp || keys.KeyW;
     const down = keys.ArrowDown || keys.KeyS;
-    const boosting = (keys.ShiftLeft || keys.ShiftRight || touchBoost) && p.energy > 1;
+    const boosting = (keys.ShiftLeft || keys.ShiftRight || touchBoost || pad.boost) && p.energy > 1;
     G.boosting = boosting;
     const speed = 390 * (boosting ? 1.75 : 1);
 
@@ -848,9 +854,10 @@
       }
       p.vy = 0;
     } else {
-      let ax = (right ? 1 : 0) - (left ? 1 : 0);
-      let ay = (down ? 1 : 0) - (up ? 1 : 0);
-      if (ax && ay) { ax *= 0.7071; ay *= 0.7071; }
+      let ax = (right ? 1 : 0) - (left ? 1 : 0) + pad.x;
+      let ay = (down ? 1 : 0) - (up ? 1 : 0) + pad.y;
+      const amag = Math.hypot(ax, ay);
+      if (amag > 1) { ax /= amag; ay /= amag; }
       const k = 1 - Math.exp(-dt * 14);
       p.vx += (ax * speed - p.vx) * k;
       p.vy += (ay * speed - p.vy) * k;
@@ -1114,7 +1121,7 @@
     const p = G.player;
     const blink = p.invuln > 0 && Math.floor(G.t * 18) % 2 === 0;
     if (mode === 'over') return;
-    const boosting = (keys.ShiftLeft || keys.ShiftRight || touchBoost) && p.energy > 1;
+    const boosting = (keys.ShiftLeft || keys.ShiftRight || touchBoost || pad.boost) && p.energy > 1;
 
     c.save();
     c.translate(p.x + (blink ? rand(-1.5, 1.5) : 0), p.y);
@@ -1523,6 +1530,8 @@
     el.over.hidden = true;
     el.combo.hidden = true;
     el.touch.hidden = !(coarse.matches || navigator.maxTouchPoints > 0);
+    detectPads();
+    startPadLoop();
     document.body.classList.add('game-active');
     document.documentElement.classList.add('game-active');
     if (window.MHScroll) window.MHScroll.stop();
@@ -1548,6 +1557,7 @@
   function closeGame() {
     if (mode === 'closed') return;
     stopLoop();
+    stopPadLoop();
     if (nebula && homeParent) homeParent.insertBefore(nebula, homeNext);
     window.dispatchEvent(new Event('nebula:layout'));
     overlay.hidden = true;
@@ -1676,6 +1686,7 @@
   window.addEventListener('blur', () => {
     for (const k of Object.keys(keys)) keys[k] = false;
     touchBoost = false;
+    resetPadInput();
     if (mode === 'playing') togglePause();
   });
 
@@ -1724,6 +1735,118 @@
     btn.addEventListener('pointercancel', up);
     btn.addEventListener('pointerleave', up);
   }
+
+  /* ---------- gamepad ---------- */
+  // Standard mapping: left stick / D-pad fly, A or L1 laser, X or L2 blast,
+  // Y nova, B or RB/RT boost, Start pause, Back exit, B backs out of menus.
+  function padPressed(gp, i) {
+    const b = gp.buttons && gp.buttons[i];
+    if (!b) return false;
+    return typeof b === 'object' ? b.pressed || b.value > 0.4 : b > 0.4;
+  }
+
+  function resetPadInput() {
+    pad.active = false;
+    pad.x = 0;
+    pad.y = 0;
+    pad.boost = false;
+    pad.buttons = [];
+  }
+
+  function detectPads() {
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    padConnected = Array.prototype.some.call(list, gp => gp && gp.connected);
+    updatePadNote();
+  }
+
+  function updatePadNote() {
+    if (!el.padNote) return;
+    el.padNote.hidden = !padConnected;
+  }
+
+  function startPadLoop() {
+    if (pad.raf || !navigator.getGamepads) return;
+    pad.raf = requestAnimationFrame(pollPad);
+  }
+
+  function stopPadLoop() {
+    if (pad.raf) cancelAnimationFrame(pad.raf);
+    pad.raf = 0;
+    resetPadInput();
+  }
+
+  function pollPad() {
+    pad.raf = requestAnimationFrame(pollPad);
+    if (mode === 'closed') return;
+
+    const list = navigator.getGamepads ? navigator.getGamepads() : [];
+    let gp = null;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && list[i].connected) { gp = list[i]; break; }
+    }
+    if (!gp) {
+      if (pad.active) resetPadInput();
+      if (padConnected) { padConnected = false; updatePadNote(); }
+      return;
+    }
+    if (!padConnected) { padConnected = true; updatePadNote(); }
+    pad.active = true;
+
+    // left stick with deadzone, overridden by the D-pad
+    let ax = gp.axes[0] || 0;
+    let ay = gp.axes[1] || 0;
+    const mag = Math.hypot(ax, ay);
+    if (mag < PAD_DEADZONE) {
+      ax = 0;
+      ay = 0;
+    } else {
+      const gain = Math.min(1, (mag - PAD_DEADZONE) / (0.9 - PAD_DEADZONE));
+      ax = (ax / mag) * gain;
+      ay = (ay / mag) * gain;
+    }
+    if (padPressed(gp, 14)) ax = -1;
+    if (padPressed(gp, 15)) ax = 1;
+    if (padPressed(gp, 12)) ay = -1;
+    if (padPressed(gp, 13)) ay = 1;
+    pad.x = Math.abs(ax) > 0.001 ? ax : 0;
+    pad.y = Math.abs(ay) > 0.001 ? ay : 0;
+    // Shoulders boost on the right; B/Circle boosts on the pad too.
+    pad.boost = padPressed(gp, 5) || padPressed(gp, 7) ||
+      (mode === 'playing' && padPressed(gp, 1));
+
+    const pressed = [];
+    for (let i = 0; i < gp.buttons.length; i++) pressed[i] = padPressed(gp, i);
+    const prev = pad.buttons;
+    const hit = i => !!pressed[i] && !prev[i];
+    pad.buttons = pressed;
+
+    if (mode === 'menu' || mode === 'over') {
+      if (hit(0) || hit(9)) startGame();
+      else if (hit(1) || hit(8)) closeGame();
+      return;
+    }
+    if (mode === 'paused') {
+      if (hit(0) || hit(8) || hit(9)) togglePause();
+      return;
+    }
+    if (mode === 'playing') {
+      if (hit(9)) togglePause();
+      else if (hit(0) || hit(4)) castLaser();
+      else if (hit(2) || hit(6)) castBlast();
+      else if (hit(3)) castNova();
+    }
+  }
+
+  window.addEventListener('gamepadconnected', () => {
+    padConnected = true;
+    updatePadNote();
+    if (mode !== 'closed') startPadLoop();
+  });
+
+  window.addEventListener('gamepaddisconnected', () => {
+    detectPads();
+    if (!padConnected) resetPadInput();
+  });
 
   /* ---------- buttons ---------- */
   if (launchBtn) {
