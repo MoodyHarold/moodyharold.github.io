@@ -1100,7 +1100,7 @@
 
     footerEl.addEventListener('click', e => {
       if (!aiming) return;
-      if (e.target.closest && e.target.closest('#footerTurret')) return;
+      if (e.target.closest && e.target.closest('#footerTurret, #launchGame')) return;
       e.preventDefault();
       if (performance.now() - touchPowerAt < 700) return;
       fire(e.clientX, e.clientY, false);
@@ -1185,6 +1185,13 @@
       // Fall back to native smooth scroll.
     }
   }
+
+  // Scroll control for full-screen modes (Space Run freezes the page).
+  window.MHScroll = {
+    stop: () => { if (lenis) lenis.stop(); },
+    start: () => { if (lenis) lenis.start(); },
+    resize: () => { if (lenis) lenis.resize(); },
+  };
 
   /* ---------- Pause the TopoField loop when off-screen ---------- */
   const topoFrame = document.querySelector('#projects iframe');

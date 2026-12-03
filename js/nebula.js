@@ -622,8 +622,16 @@ void main(){
       const dpr = Math.min(window.devicePixelRatio || 1, Math.max(maxDpr, 0.5));
       cssW = Math.max(canvas.clientWidth, 1);
       cssH = Math.max(canvas.clientHeight, 1);
-      const w = Math.floor(cssW * dpr);
-      const h = Math.floor(cssH * dpr);
+      let w = Math.floor(cssW * dpr);
+      let h = Math.floor(cssH * dpr);
+      // Keep the shader affordable if the canvas fills a large viewport
+      // (Space Run reuses this canvas as its full-screen sky).
+      const budget = 2600000;
+      const fit = Math.min(1, Math.sqrt(budget / Math.max(1, w * h)));
+      if (fit < 1) {
+        w = Math.floor(w * fit);
+        h = Math.floor(h * fit);
+      }
       if (canvas.width !== w || canvas.height !== h) {
         canvas.width = w;
         canvas.height = h;
@@ -656,6 +664,8 @@ void main(){
     } else {
       window.addEventListener('resize', layout);
     }
+    // The canvas can be reparented into the game overlay; resize on demand.
+    window.addEventListener('nebula:layout', layout);
 
     paint();
     wake();

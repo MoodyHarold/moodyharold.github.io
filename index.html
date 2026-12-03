@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=47">
+  <link rel="stylesheet" href="style.css?v=48">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -361,8 +361,101 @@
         <span class="turret-base" aria-hidden="true"></span>
       </button>
     </div>
+    <button class="footer-game-launch" id="launchGame" type="button" aria-label="Launch the Space Run shooting game">
+      <span class="footer-game-glyph" aria-hidden="true"></span>
+      Game
+    </button>
   </footer>
 
+  </div>
+
+  <!-- ============================================================
+       Space Run — full-screen footer game mode
+       ============================================================ -->
+  <div class="space-game" id="spaceGame" hidden>
+    <canvas class="space-game-canvas" id="gameCanvas" aria-hidden="true"></canvas>
+    <div class="space-scrim" aria-hidden="true"></div>
+    <div class="space-flash" id="gameFlash" aria-hidden="true"></div>
+
+    <div class="space-hud" id="gameHud">
+      <div class="shud-left">
+        <span class="shud-label">Score</span>
+        <strong class="shud-score" id="gameScore">0</strong>
+        <span class="shud-best">Best <b id="gameBest">0</b></span>
+      </div>
+      <div class="shud-mid">
+        <span class="shud-wave" id="gameWave">Wave 1</span>
+        <span class="shud-combo" id="gameCombo" hidden>x1</span>
+      </div>
+      <div class="shud-right">
+        <div class="shud-lives" id="gameLives" aria-label="Lives remaining"></div>
+        <button class="shud-btn" id="gameMute" type="button" aria-label="Mute sound">♪</button>
+        <button class="shud-btn" id="gamePause" type="button" aria-label="Pause game">❚❚</button>
+        <button class="shud-btn shud-exit" id="gameExit" type="button" aria-label="Exit game">✕</button>
+      </div>
+    </div>
+
+    <div class="space-abilities">
+      <div class="shud-slot" id="slotZ"><span class="shud-key">Z</span><span class="shud-name">Laser</span><i class="shud-meter"><b></b></i></div>
+      <div class="shud-slot" id="slotX"><span class="shud-key">X</span><span class="shud-name">Blast</span><i class="shud-meter"><b></b></i></div>
+      <div class="shud-slot" id="slotC"><span class="shud-key">C</span><span class="shud-name">Nova</span><i class="shud-meter"><b></b></i></div>
+      <div class="shud-boost"><span class="shud-key">⇧</span><span class="shud-name">Boost</span><i class="shud-meter"><b id="gameBoost"></b></i></div>
+    </div>
+
+    <div class="space-touch" id="gameTouch" hidden>
+      <button type="button" data-act="z">Z<small>Laser</small></button>
+      <button type="button" data-act="x">X<small>Blast</small></button>
+      <button type="button" data-act="c">C<small>Nova</small></button>
+      <button type="button" data-act="boost">⇧<small>Boost</small></button>
+    </div>
+
+    <div class="space-banner" id="gameBanner" aria-hidden="true"></div>
+    <div class="space-toast" id="gameToast" aria-hidden="true"></div>
+
+    <div class="space-screen" id="gameStart">
+      <div class="space-card" role="dialog" aria-modal="true" aria-labelledby="gameTitle">
+        <p class="space-eyebrow">Moody Harold · deep space patrol</p>
+        <h2 class="space-title" id="gameTitle">Space Run</h2>
+        <p class="space-tag">The nebula is crawling with company. Hold the line.</p>
+        <div class="space-keys">
+          <span><kbd>← ↑ ↓ →</kbd><em>Move</em></span>
+          <span><kbd>Z</kbd><em>Laser</em></span>
+          <span><kbd>X</kbd><em>Energy blast</em></span>
+          <span><kbd>C</kbd><em>Nova surge</em></span>
+          <span><kbd>Shift</kbd><em>Boost</em></span>
+          <span><kbd>P</kbd><em>Pause</em></span>
+        </div>
+        <p class="space-note">Guns fire automatically. Grab the glowing drops.</p>
+        <div class="space-actions">
+          <button class="btn btn-primary" id="gameStartBtn" type="button">Launch</button>
+          <button class="space-link" id="gameCloseBtn" type="button">Back to portfolio</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-screen" id="gamePauseScreen" hidden>
+      <div class="space-card space-card-sm" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+        <h2 class="space-title space-title-sm" id="pauseTitle">Paused</h2>
+        <p class="space-tag">Catch your breath. The void can wait.</p>
+        <div class="space-actions">
+          <button class="btn btn-primary" id="gameResumeBtn" type="button">Resume</button>
+          <button class="space-link" id="gamePauseExit" type="button">Exit to portfolio</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="space-screen" id="gameOver" hidden>
+      <div class="space-card space-card-sm" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+        <p class="space-eyebrow">Signal lost</p>
+        <h2 class="space-title space-title-sm" id="overTitle">Ship Down</h2>
+        <p class="space-final">Score <strong id="gameFinal">0</strong> · Best <strong id="gameFinalBest">0</strong></p>
+        <p class="space-tag" id="gameOverNote">The nebula keeps its secrets.</p>
+        <div class="space-actions">
+          <button class="btn btn-primary" id="gameAgainBtn" type="button">Fly again</button>
+          <button class="space-link" id="gameOverExit" type="button">Back to portfolio</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <div class="cert-modal" id="certModal" hidden>
@@ -410,8 +503,9 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
-  <script src="js/nebula.js?v=4"></script>
+  <script src="js/nebula.js?v=6"></script>
   <script src="js/footer-particles.js?v=9"></script>
-  <script src="js/script.js?v=35"></script>
+  <script src="js/script.js?v=36"></script>
+  <script src="js/game.js?v=4"></script>
 </body>
 </html>
