@@ -30,7 +30,6 @@
     best: $('#gameBest'),
     wave: $('#gameWave'),
     combo: $('#gameCombo'),
-    lives: $('#gameLives'),
     mute: $('#gameMute'),
     pauseBtn: $('#gamePause'),
     exit: $('#gameExit'),
@@ -47,7 +46,15 @@
       x: $('#slotX'),
       c: $('#slotC'),
     },
-    boost: $('#gameBoost'),
+    hullBar: $('#hullBar'),
+    hullFill: $('#gameHullFill'),
+    hullVal: $('#gameHullVal'),
+    shields: $('#gameShields'),
+    speedGauge: $('#speedGauge'),
+    speedArc: $('#speedArc'),
+    speedEnergy: $('#speedEnergy'),
+    speedNeedle: $('#speedNeedle'),
+    speedValue: $('#speedValue'),
   };
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -59,7 +66,7 @@
     rapid: { letter: 'R', color: '#ffd479', label: 'Rapid fire' },
     spread: { letter: 'S', color: '#7ef0ff', label: 'Spread shot' },
     shield: { letter: 'O', color: '#9a8aff', label: 'Shield +1' },
-    life: { letter: '+', color: '#ff5c8a', label: 'Hull +1' },
+    life: { letter: '+', color: '#3ff2a0', label: 'Hull repaired +35' },
     energy: { letter: 'E', color: '#6dff7a', label: 'Boost refilled' },
     laser: { letter: 'L', color: '#c77dff', label: 'Laser charged' },
   };
@@ -400,7 +407,8 @@
         vx: 0,
         vy: 0,
         tilt: 0,
-        lives: 3,
+        hp: 100,
+        maxHp: 100,
         shield: 0,
         invuln: 1.2,
         fireCd: 0,
@@ -570,12 +578,13 @@
     if (e.boss) {
       dropPowerup(e.x, e.y, 'life');
       showBanner('Dreadnought down');
-    } else if (Math.random() < 0.14) {
-      dropPowerup(e.x, e.y);
+    } else if (Math.random() < 0.14 + (G.player.hp < 35 ? 0.08 : 0)) {
+      if (G.player.hp < 45 && Math.random() < 0.3) dropPowerup(e.x, e.y, 'life');
+      else dropPowerup(e.x, e.y);
     }
   }
 
-  function damagePlayer() {
+  function damagePlayer(amount) {
     const p = G.player;
     if (mode !== 'playing' || p.invuln > 0) return;
     if (p.shield > 0) {
@@ -586,7 +595,7 @@
       sfx.shieldHit();
       return;
     }
-    p.lives--;
+    p.hp = Math.max(0, p.hp - (amount || 18));
     p.invuln = 1.9;
     G.combo = 0;
     G.comboMul = 1;
@@ -595,8 +604,14 @@
     burst(p.x, p.y, 'rgba(255,92,138,0.9)', 22, 260);
     G.rings.push({ x: p.x, y: p.y, r: 10, max: 92, life: 0, dur: 0.5, color: '#ff5c8a' });
     sfx.hurt();
-    showToast('Hull hit');
-    if (p.lives <= 0) endGame();
+    if (el.hullBar) {
+      el.hullBar.classList.remove('is-hit');
+      void el.hullBar.offsetWidth;
+      el.hullBar.classList.add('is-hit');
+      setTimeout(() => el.hullBar && el.hullBar.classList.remove('is-hit'), 420);
+    }
+    showToast(p.hp > 0 ? 'Hull hit' : 'Hull breached');
+    if (p.hp <= 0) endGame();
   }
 
   /* ---------- spawning ---------- */
@@ -664,11 +679,11 @@
     const r = Math.random();
     let kind = forced;
     if (!kind) {
-      if (r < 0.2) kind = 'rapid';
-      else if (r < 0.4) kind = 'spread';
-      else if (r < 0.58) kind = 'shield';
-      else if (r < 0.72) kind = 'energy';
-      else if (r < 0.86) kind = 'laser';
+      if (r < 0.18) kind = 'rapid';
+      else if (r < 0.34) kind = 'spread';
+      else if (r < 0.5) kind = 'shield';
+      else if (r < 0.64) kind = 'energy';
+      else if (r < 0.8) kind = 'laser';
       else kind = 'life';
     }
     G.powerups.push({ kind, x, y, phase: rand(0, 6.28), dead: false });
@@ -680,7 +695,10 @@
     if (kind === 'rapid') p.rapid = 8;
     else if (kind === 'spread') p.spread = 12;
     else if (kind === 'shield') p.shield = Math.min(3, p.shield + 1);
-    else if (kind === 'life') p.lives = Math.min(5, p.lives + 1);
+    else if (kind === 'life') {
+      if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 35);
+      else p.shield = Math.min(3, p.shield + 1);
+    }
     else if (kind === 'energy') p.energy = 100;
     else if (kind === 'laser') G.cd.z = 0;
     showToast(d.label);
@@ -697,6 +715,7 @@
       vx: Math.cos(a) * 300,
       vy: Math.sin(a) * 300,
       r: 4.5,
+      dmg: e.boss ? 22 : 15,
       color: '#ff5c8a',
     });
     sfx.enemy();
@@ -713,6 +732,7 @@
         vx: Math.cos(a) * speed,
         vy: Math.sin(a) * speed,
         r: 4.5,
+        dmg: e.type === 'boss' ? 22 : 15,
         color: e.type === 'boss' ? '#ffd479' : '#ff8fb1',
       });
     }
@@ -772,6 +792,7 @@
     const up = keys.ArrowUp || keys.KeyW;
     const down = keys.ArrowDown || keys.KeyS;
     const boosting = (keys.ShiftLeft || keys.ShiftRight || touchBoost) && p.energy > 1;
+    G.boosting = boosting;
     const speed = 390 * (boosting ? 1.75 : 1);
 
     if (touchTarget) {
@@ -935,7 +956,7 @@
       }
 
       if (dist2(e, p) < (e.r + 12) * (e.r + 12)) {
-        damagePlayer();
+        damagePlayer(30);
         if (!e.boss) killEnemy(e);
       }
       if (e.y > H + 90 || e.x < -140 || e.x > W + 140) e.dead = true;
@@ -949,7 +970,7 @@
       if (b.y > H + 24 || b.y < -50 || b.x < -40 || b.x > W + 40) b.dead = true;
       else if (dist2(b, p) < (b.r + 11) * (b.r + 11)) {
         b.dead = true;
-        damagePlayer();
+        damagePlayer(b.dmg || 15);
       }
     }
 
@@ -1031,17 +1052,39 @@
     c.fill();
     c.globalCompositeOperation = 'source-over';
 
-    c.beginPath();
-    c.moveTo(0, -24);
-    c.lineTo(6, -7);
-    c.lineTo(19, 7);
-    c.lineTo(6, 5);
-    c.lineTo(3, 13);
-    c.lineTo(-3, 13);
-    c.lineTo(-6, 5);
-    c.lineTo(-19, 7);
-    c.lineTo(-6, -7);
-    c.closePath();
+    const hull = () => {
+      c.beginPath();
+      c.moveTo(0, -24);
+      c.lineTo(6, -7);
+      c.lineTo(19, 7);
+      c.lineTo(6, 5);
+      c.lineTo(3, 13);
+      c.lineTo(-3, 13);
+      c.lineTo(-6, 5);
+      c.lineTo(-19, 7);
+      c.lineTo(-6, -7);
+      c.closePath();
+    };
+
+    if (boosting) {
+      const lx = p.vx * Math.cos(-p.tilt) - p.vy * Math.sin(-p.tilt);
+      const ly = p.vx * Math.sin(-p.tilt) + p.vy * Math.cos(-p.tilt);
+      for (let i = 3; i >= 1; i--) {
+        c.save();
+        c.translate(-lx * 0.014 * i, -ly * 0.014 * i);
+        c.globalAlpha = 0.1 * (4 - i);
+        hull();
+        c.fillStyle = '#0b1a2a';
+        c.fill();
+        c.strokeStyle = '#8af2ff';
+        c.lineWidth = 1.2;
+        c.stroke();
+        c.restore();
+      }
+      c.globalAlpha = blink ? 0.55 : 1;
+    }
+
+    hull();
     c.fillStyle = '#0b1a2a';
     c.fill();
     c.strokeStyle = '#8af2ff';
@@ -1295,7 +1338,7 @@
   }
 
   /* ---------- HUD ---------- */
-  const hudCache = { score: -1, best: -1, wave: -1, combo: -1, lives: -1, shield: -1, z: -1, x: -1, c: -1, boost: -1 };
+  const hudCache = { score: -1, best: -1, wave: -1, combo: -1, hp: -1, shield: -1, z: -1, x: -1, c: -1, speed: -1, energy: -1 };
 
   function setMeter(slot, ratio) {
     const b = slot && slot.querySelector('.shud-meter b');
@@ -1303,13 +1346,13 @@
     if (slot) slot.classList.toggle('ready', ratio >= 1);
   }
 
-  function rebuildLives() {
+  function rebuildShields() {
     const p = G.player;
+    if (!el.shields) return;
     let html = '';
-    for (let i = 0; i < Math.max(p.lives, 0); i++) html += '<i class="shud-life"></i>';
-    for (let i = 0; i < p.shield; i++) html += '<i class="shud-shield"></i>';
-    el.lives.innerHTML = html;
-    el.lives.setAttribute('aria-label', `${p.lives} lives, ${p.shield} shields`);
+    for (let i = 0; i < 3; i++) html += `<i class="shud-shield${i < p.shield ? ' on' : ''}"></i>`;
+    el.shields.innerHTML = html;
+    el.shields.setAttribute('aria-label', `${p.shield} shield${p.shield === 1 ? '' : 's'}`);
   }
 
   function updateBest() {
@@ -1336,10 +1379,16 @@
       el.combo.hidden = G.comboMul <= 1;
       el.combo.textContent = `x${G.comboMul.toFixed(1).replace('.0', '')}`;
     }
-    if (p.lives !== hudCache.lives || p.shield !== hudCache.shield) {
-      hudCache.lives = p.lives;
+    const hp = Math.round(p.hp);
+    if (hp !== hudCache.hp) {
+      hudCache.hp = hp;
+      if (el.hullVal) el.hullVal.textContent = String(hp);
+      if (el.hullFill) el.hullFill.style.transform = `scaleX(${(p.hp / p.maxHp).toFixed(3)})`;
+      if (el.hullBar) el.hullBar.classList.toggle('is-low', p.hp <= 30);
+    }
+    if (p.shield !== hudCache.shield) {
       hudCache.shield = p.shield;
-      rebuildLives();
+      rebuildShields();
     }
 
     const zr = 1 - G.cd.z / COOLDOWNS.z;
@@ -1363,10 +1412,20 @@
       setMeter(el.slots.c, cr);
     }
 
-    const br = Math.round((p.energy / 100) * 50);
-    if (br !== hudCache.boost) {
-      hudCache.boost = br;
-      if (el.boost) el.boost.style.transform = `scaleX(${(p.energy / 100).toFixed(3)})`;
+    const speedRatio = Math.min(1.75, Math.hypot(p.vx, p.vy) / 390);
+    const pct = speedRatio / 1.75;
+    const sq = Math.round(pct * 100);
+    if (sq !== hudCache.speed) {
+      hudCache.speed = sq;
+      if (el.speedArc) el.speedArc.style.strokeDashoffset = (100 - pct * 100).toFixed(1);
+      if (el.speedNeedle) el.speedNeedle.setAttribute('transform', `rotate(${(-90 + pct * 180).toFixed(1)} 60 62)`);
+      if (el.speedValue) el.speedValue.textContent = `${(Math.round(speedRatio * 10) / 10).toFixed(1)}×`;
+    }
+    if (el.speedGauge) el.speedGauge.classList.toggle('is-boosting', !!G.boosting);
+    const en = Math.round(p.energy / 2);
+    if (en !== hudCache.energy) {
+      hudCache.energy = en;
+      if (el.speedEnergy) el.speedEnergy.style.transform = `scaleX(${(p.energy / 100).toFixed(3)})`;
     }
   }
 
@@ -1394,12 +1453,13 @@
     hudCache.score = -1;
     hudCache.wave = -1;
     hudCache.combo = -1;
-    hudCache.lives = -1;
+    hudCache.hp = -1;
     hudCache.shield = -1;
     hudCache.z = -1;
     hudCache.x = -1;
     hudCache.c = -1;
-    hudCache.boost = -1;
+    hudCache.speed = -1;
+    hudCache.energy = -1;
     updateHud();
     el.startBtn.focus({ preventScroll: true });
   }
@@ -1432,12 +1492,13 @@
     hudCache.score = -1;
     hudCache.wave = -1;
     hudCache.combo = -1;
-    hudCache.lives = -1;
+    hudCache.hp = -1;
     hudCache.shield = -1;
     hudCache.z = -1;
     hudCache.x = -1;
     hudCache.c = -1;
-    hudCache.boost = -1;
+    hudCache.speed = -1;
+    hudCache.energy = -1;
     updateHud();
     showBanner('Wave 1');
     startLoop();

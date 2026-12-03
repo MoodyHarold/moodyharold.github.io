@@ -4274,32 +4274,103 @@ body.game-active .scroll-progress {
   pointer-events: auto;
 }
 
-.shud-lives {
+/* Hull bar: angled sci-fi gauge with segment ticks and shield diamonds. */
+.shud-hull {
+  width: clamp(124px, 16vw, 200px);
+  margin-top: 10px;
+  transition: transform 0.12s ease;
+}
+
+.shud-hull-head {
   display: flex;
-  align-items: center;
-  gap: 5px;
-  margin-right: 4px;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(176, 216, 236, 0.55);
 }
 
-.shud-life {
-  width: 13px;
-  height: 13px;
-  background: linear-gradient(180deg, #d8fbff, #5cc8ff);
-  clip-path: polygon(50% 0, 100% 100%, 50% 76%, 0 100%);
-  filter: drop-shadow(0 0 6px rgba(94, 220, 255, 0.7));
+.shud-hull-head b {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  letter-spacing: 0.04em;
+  color: #bff6ff;
+  text-shadow: 0 0 10px rgba(94, 220, 255, 0.5);
 }
 
-.shud-life.is-off {
-  background: rgba(140, 180, 200, 0.22);
-  filter: none;
+.shud-hull-track {
+  position: relative;
+  height: 12px;
+  padding: 2px;
+  border: 1px solid rgba(126, 240, 255, 0.22);
+  border-radius: 3px;
+  background: rgba(4, 8, 18, 0.68);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7), 0 0 14px rgba(94, 220, 255, 0.08);
+  overflow: hidden;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 7px 100%);
+}
+
+#gameHullFill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, #3ff2a0 0%, #5cc8ff 55%, #bff6ff 100%);
+  box-shadow: 0 0 16px rgba(94, 220, 255, 0.55);
+  transition: transform 0.18s ease, background 0.3s ease;
+}
+
+.shud-hull-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(90deg, transparent 0 9px, rgba(2, 6, 14, 0.55) 9px 10px);
+}
+
+.shud-hull.is-low #gameHullFill {
+  background: linear-gradient(90deg, #ff1f5a 0%, #ff8f4a 65%, #ffd479 100%);
+  animation: hullPulse 0.9s ease-in-out infinite;
+}
+
+.shud-hull.is-low .shud-hull-head b { color: #ff9db4; }
+
+.shud-hull.is-hit { animation: hullHit 0.36s ease; }
+
+@keyframes hullPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+@keyframes hullHit {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px); }
+  55% { transform: translateX(3px); }
+}
+
+.shud-hull-shields {
+  display: flex;
+  gap: 6px;
+  height: 9px;
+  margin-top: 6px;
 }
 
 .shud-shield {
   width: 8px;
   height: 8px;
-  border-radius: 50%;
-  border: 1px solid rgba(154, 138, 255, 0.9);
-  box-shadow: 0 0 8px rgba(154, 138, 255, 0.6);
+  border-radius: 2px;
+  transform: rotate(45deg);
+  border: 1px solid rgba(154, 138, 255, 0.22);
+  background: rgba(154, 138, 255, 0.07);
+  transition: background 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.shud-shield.on {
+  border-color: rgba(195, 182, 255, 0.9);
+  background: linear-gradient(180deg, #efe9ff, #9a8aff);
+  box-shadow: 0 0 9px rgba(154, 138, 255, 0.8);
 }
 
 .shud-btn {
@@ -4346,8 +4417,7 @@ body.game-active .scroll-progress {
   pointer-events: none;
 }
 
-.shud-slot,
-.shud-boost {
+.shud-slot {
   display: grid;
   grid-template-columns: 24px 1fr 46px;
   align-items: center;
@@ -4414,8 +4484,131 @@ body.game-active .scroll-progress {
   background: linear-gradient(90deg, #ffd479, #fff1c9);
 }
 
-.shud-boost .shud-meter b {
+/* ---------- Speed dial ---------- */
+.shud-speed {
+  position: relative;
+  width: clamp(156px, 17vw, 190px);
+  padding: 8px 10px 7px;
+  border-radius: 12px;
+  border: 1px solid rgba(126, 240, 255, 0.16);
+  background: linear-gradient(180deg, rgba(10, 16, 32, 0.72), rgba(5, 8, 18, 0.56));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transition: border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.shud-speed.is-boosting {
+  border-color: rgba(63, 242, 160, 0.5);
+  box-shadow: 0 0 24px rgba(63, 242, 160, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+.shud-speed-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 0.5rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(176, 216, 236, 0.55);
+}
+
+.shud-speed-head b {
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: #d8fbff;
+  text-shadow: 0 0 10px rgba(94, 220, 255, 0.55);
+}
+
+.shud-speed-dial {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 2px 0 -2px;
+  overflow: visible;
+}
+
+.shud-speed-ticks {
+  fill: none;
+  stroke: rgba(190, 230, 250, 0.3);
+  stroke-width: 6;
+  stroke-dasharray: 1 8.6;
+}
+
+.shud-speed-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.1);
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+
+.shud-speed-arc {
+  fill: none;
+  stroke: url(#speedGrad);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  filter: drop-shadow(0 0 6px rgba(94, 220, 255, 0.55));
+  transition: stroke-dashoffset 0.12s linear;
+}
+
+#speedNeedle line {
+  stroke: #eafcff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 4px rgba(126, 240, 255, 0.95));
+}
+
+.shud-speed-hub {
+  fill: #bff6ff;
+  filter: drop-shadow(0 0 5px rgba(126, 240, 255, 0.9));
+}
+
+.shud-speed-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 5px;
+  font-size: 0.48rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(200, 235, 250, 0.55);
+}
+
+.shud-speed-key {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1px solid rgba(63, 242, 160, 0.3);
+  background: rgba(63, 242, 160, 0.08);
+  color: #b6ffdc;
+  font-size: 0.55rem;
+  font-weight: 700;
+}
+
+.shud-speed-energy {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+
+.shud-speed-energy b {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
   background: linear-gradient(90deg, #3ff2a0, #b6ffdc);
+  transform-origin: 0 50%;
+  transform: scaleX(1);
+  box-shadow: 0 0 8px rgba(63, 242, 160, 0.7);
+  transition: transform 0.12s linear;
 }
 
 /* ---------- Touch pads ---------- */
@@ -4679,10 +4872,10 @@ body.game-active .scroll-progress {
   .shud-best { display: none; }
   .shud-wave { font-size: 0.5rem; letter-spacing: 0.14em; padding: 4px 9px; }
   .shud-btn { width: 27px; height: 27px; }
-  .shud-lives { gap: 4px; }
-  .shud-life { width: 11px; height: 11px; }
+  .shud-hull { width: 124px; }
   .space-abilities { gap: 6px; bottom: 12px; left: 12px; }
-  .shud-slot, .shud-boost { width: 140px; grid-template-columns: 22px 1fr 34px; padding: 5px 7px 5px 5px; font-size: 0.5rem; }
+  .shud-slot { width: 140px; grid-template-columns: 22px 1fr 34px; padding: 5px 7px 5px 5px; font-size: 0.5rem; }
+  .shud-speed { width: 140px; padding: 7px 8px 6px; }
   .shud-key { width: 22px; height: 20px; font-size: 0.58rem; }
   .space-touch { right: 12px; bottom: 12px; grid-template-columns: repeat(2, 52px); gap: 8px; }
   .space-touch button { width: 52px; height: 52px; font-size: 0.9rem; }

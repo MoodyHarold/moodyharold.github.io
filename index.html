@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=48">
+  <link rel="stylesheet" href="style.css?v=49">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -382,13 +382,20 @@
         <span class="shud-label">Score</span>
         <strong class="shud-score" id="gameScore">0</strong>
         <span class="shud-best">Best <b id="gameBest">0</b></span>
+        <div class="shud-hull" id="hullBar">
+          <div class="shud-hull-head"><span>Hull</span><b id="gameHullVal">100</b></div>
+          <div class="shud-hull-track">
+            <i id="gameHullFill"></i>
+            <span class="shud-hull-ticks" aria-hidden="true"></span>
+          </div>
+          <div class="shud-hull-shields" id="gameShields" aria-label="Shields"></div>
+        </div>
       </div>
       <div class="shud-mid">
         <span class="shud-wave" id="gameWave">Wave 1</span>
         <span class="shud-combo" id="gameCombo" hidden>x1</span>
       </div>
       <div class="shud-right">
-        <div class="shud-lives" id="gameLives" aria-label="Lives remaining"></div>
         <button class="shud-btn" id="gameMute" type="button" aria-label="Mute sound">♪</button>
         <button class="shud-btn" id="gamePause" type="button" aria-label="Pause game">❚❚</button>
         <button class="shud-btn shud-exit" id="gameExit" type="button" aria-label="Exit game">✕</button>
@@ -399,7 +406,24 @@
       <div class="shud-slot" id="slotZ"><span class="shud-key">Z</span><span class="shud-name">Laser</span><i class="shud-meter"><b></b></i></div>
       <div class="shud-slot" id="slotX"><span class="shud-key">X</span><span class="shud-name">Blast</span><i class="shud-meter"><b></b></i></div>
       <div class="shud-slot" id="slotC"><span class="shud-key">C</span><span class="shud-name">Nova</span><i class="shud-meter"><b></b></i></div>
-      <div class="shud-boost"><span class="shud-key">⇧</span><span class="shud-name">Boost</span><i class="shud-meter"><b id="gameBoost"></b></i></div>
+      <div class="shud-speed" id="speedGauge">
+        <div class="shud-speed-head"><span>Thrust</span><b id="speedValue">0.0×</b></div>
+        <svg class="shud-speed-dial" viewBox="0 0 120 70" aria-hidden="true">
+          <defs>
+            <linearGradient id="speedGrad" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0" stop-color="#3ff2a0"/>
+              <stop offset="0.45" stop-color="#5cc8ff"/>
+              <stop offset="1" stop-color="#ff5c8a"/>
+            </linearGradient>
+          </defs>
+          <path class="shud-speed-ticks" d="M8 62 A52 52 0 0 1 112 62" pathLength="100"/>
+          <path class="shud-speed-track" d="M14 62 A46 46 0 0 1 106 62" pathLength="100"/>
+          <path class="shud-speed-arc" id="speedArc" d="M14 62 A46 46 0 0 1 106 62" pathLength="100"/>
+          <g id="speedNeedle" transform="rotate(-90 60 62)"><line x1="60" y1="62" x2="60" y2="21"/></g>
+          <circle class="shud-speed-hub" cx="60" cy="62" r="3.4"/>
+        </svg>
+        <div class="shud-speed-foot"><span class="shud-speed-key">⇧</span><span>Boost</span><i class="shud-speed-energy"><b id="speedEnergy"></b></i></div>
+      </div>
     </div>
 
     <div class="space-touch" id="gameTouch" hidden>
@@ -425,7 +449,7 @@
           <span><kbd>Shift</kbd><em>Boost</em></span>
           <span><kbd>P</kbd><em>Pause</em></span>
         </div>
-        <p class="space-note">Guns fire automatically. Grab the glowing drops.</p>
+        <p class="space-note">Guns fire automatically. Green drops repair the hull.</p>
         <div class="space-actions">
           <button class="btn btn-primary" id="gameStartBtn" type="button">Launch</button>
           <button class="space-link" id="gameCloseBtn" type="button">Back to portfolio</button>
@@ -506,6 +530,6 @@
   <script src="js/nebula.js?v=6"></script>
   <script src="js/footer-particles.js?v=9"></script>
   <script src="js/script.js?v=37"></script>
-  <script src="js/game.js?v=8"></script>
+  <script src="js/game.js?v=10"></script>
 </body>
 </html>
