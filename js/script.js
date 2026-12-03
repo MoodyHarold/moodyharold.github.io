@@ -851,16 +851,18 @@
     document.addEventListener('mouseleave', () => heroCursor.classList.remove('is-visible'));
   }
 
-  /* ---------- Smooth scroll (Lenis) ---------- */
-  if (typeof Lenis !== 'undefined' && !prefersReducedMotion && !isCoarsePointer) {
+  /* ---------- Smooth scroll (Lenis) on every device ---------- */
+  if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
     try {
       lenis = new Lenis({
         duration: 1.15,
         easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
         wheelMultiplier: 1,
+        // Touch devices get the same eased scroll instead of native momentum.
         syncTouch: true,
-        touchMultiplier: 1.6,
+        syncTouchLerp: 0.09,
+        touchMultiplier: 1,
       });
       function raf(time) {
         lenis.raf(time);
