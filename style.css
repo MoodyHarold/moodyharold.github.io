@@ -4339,6 +4339,18 @@ body.game-active .scroll-progress {
 
 .shud-hull.is-hit { animation: hullHit 0.36s ease; }
 
+.shud-hull.is-heal .shud-hull-track {
+  border-color: rgba(63, 242, 160, 0.8);
+  box-shadow: inset 0 0 12px rgba(0, 0, 0, 0.7), 0 0 20px rgba(63, 242, 160, 0.55);
+}
+
+.shud-hull.is-heal #gameHullFill { animation: hullHeal 0.5s ease; }
+
+@keyframes hullHeal {
+  0%, 100% { filter: brightness(1); }
+  35% { filter: brightness(1.7); }
+}
+
 @keyframes hullPulse {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.5; }

@@ -141,6 +141,7 @@
   let driveCurve = null;
   let lastShotSfx = 0;
   let lastHitSfx = 0;
+  let lastSparkAt = 0;
 
   function ensureAudio() {
     if (ac) {
@@ -293,6 +294,16 @@
       noiseBurst(t0, 0.035, 0.16, 'bandpass', 3200, 2000, 2.4, 0, 0);
       osc(t0, 'triangle', 900, 600, 0.04, 0.055, 0, 0, 0.001);
     },
+    spark() {
+      const now = performance.now();
+      if (now - lastSparkAt < 70) return;
+      lastSparkAt = now;
+      if (!ac || muted) return;
+      const t0 = ac.currentTime;
+      const pitch = rand(0.9, 1.15);
+      noiseBurst(t0, 0.03, 0.085, 'bandpass', 5200 * pitch, 3200, 3.4, 0, rand(-0.3, 0.3));
+      osc(t0, 'triangle', 2100 * pitch, 1400, 0.05, 0.028, 0.12, 0, 0.001);
+    },
     enemy() {
       if (!ac || muted) return;
       const t0 = ac.currentTime;
@@ -401,6 +412,7 @@
       laserMax: 0.85,
       spawnCd: 1.1,
       waveT: 0,
+      repairT: 0,
       player: {
         x: W / 2,
         y: py,
@@ -457,15 +469,10 @@
     }
   }
 
-  let lastSparkSfx = -1;
-
   function intercept(x, y, color) {
-    burst(x, y, color || 'rgba(255,240,190,0.95)', 7, 180);
-    G.rings.push({ x, y, r: 2, max: 20, life: 0, dur: 0.22, color: '#ffe6a8' });
-    if (G.t - lastSparkSfx > 0.05) {
-      lastSparkSfx = G.t;
-      sfx.hit();
-    }
+    burst(x, y, color || 'rgba(255,240,190,0.95)', 5, 170);
+    G.rings.push({ x, y, r: 2, max: 16, life: 0, dur: 0.18, color: '#ffe6a8' });
+    sfx.spark();
   }
 
   function showBanner(text) {
@@ -528,7 +535,7 @@
       y: p.y - 26,
       vy: -540,
       r: 19,
-      dmg: 9,
+      dmg: 13,
       life: 2.6,
       hits: new Set(),
     });
@@ -546,7 +553,7 @@
       b.dead = true;
       burst(b.x, b.y, 'rgba(190,240,255,0.9)', 2, 90);
     }
-    for (const e of G.enemies) damageEnemy(e, e.boss ? 16 : 10);
+    for (const e of G.enemies) damageEnemy(e, e.boss ? 22 : 13);
     G.rings.push({ x: p.x, y: p.y, r: 18, max: Math.max(W, H), life: 0, dur: 0.85, color: '#bff6ff' });
     sfx.nova();
     showToast('Nova surge');
@@ -589,9 +596,15 @@
     if (e.boss) {
       dropPowerup(e.x, e.y, 'life');
       showBanner('Dreadnought down');
-    } else if (Math.random() < 0.14 + (G.player.hp < 35 ? 0.08 : 0)) {
-      if (G.player.hp < 45 && Math.random() < 0.3) dropPowerup(e.x, e.y, 'life');
-      else dropPowerup(e.x, e.y);
+    } else {
+      // a wounded pilot is guaranteed a repair after a while, plus the usual drop roll
+      if (G.player.hp < 65 && G.repairT >= 14) {
+        G.repairT = 0;
+        dropPowerup(e.x, e.y, 'life');
+      } else if (Math.random() < 0.16) {
+        if (G.player.hp < 45 && Math.random() < 0.45) dropPowerup(e.x, e.y, 'life');
+        else dropPowerup(e.x, e.y);
+      }
     }
   }
 
@@ -626,6 +639,11 @@
   }
 
   /* ---------- spawning ---------- */
+  // Enemies get slightly pushier as the waves climb.
+  function fireScale() {
+    return Math.max(0.7, 1 - G.wave * 0.03);
+  }
+
   function spawnEnemy() {
     const r = Math.random();
     const maxed = G.wave >= 5;
@@ -643,7 +661,7 @@
       elite: { hp: 15, r: 24, vy: 52, score: 520, color: '#c77dff' },
     }[type];
 
-    const hp = stats.hp + Math.floor((G.wave - 1) * 0.7);
+    const hp = stats.hp + Math.floor((G.wave - 1) * 0.55);
     G.enemies.push({
       type,
       x: rand(46, W - 46),
@@ -694,7 +712,7 @@
       else if (r < 0.34) kind = 'spread';
       else if (r < 0.5) kind = 'shield';
       else if (r < 0.64) kind = 'energy';
-      else if (r < 0.8) kind = 'laser';
+      else if (r < 0.78) kind = 'laser';
       else kind = 'life';
     }
     G.powerups.push({ kind, x, y, phase: rand(0, 6.28), dead: false });
@@ -707,8 +725,17 @@
     else if (kind === 'spread') p.spread = 12;
     else if (kind === 'shield') p.shield = Math.min(3, p.shield + 1);
     else if (kind === 'life') {
-      if (p.hp < p.maxHp) p.hp = Math.min(p.maxHp, p.hp + 35);
-      else p.shield = Math.min(3, p.shield + 1);
+      if (p.hp < p.maxHp) {
+        const gained = Math.min(p.maxHp - p.hp, 35);
+        p.hp += gained;
+        G.texts.push({ x: p.x, y: p.y - 30, text: `+${Math.round(gained)}`, life: 0.9, max: 0.9, color: '#3ff2a0' });
+      } else p.shield = Math.min(3, p.shield + 1);
+      if (el.hullBar) {
+        el.hullBar.classList.remove('is-heal');
+        void el.hullBar.offsetWidth;
+        el.hullBar.classList.add('is-heal');
+        setTimeout(() => el.hullBar && el.hullBar.classList.remove('is-heal'), 520);
+      }
     }
     else if (kind === 'energy') p.energy = 100;
     else if (kind === 'laser') G.cd.z = 0;
@@ -723,8 +750,8 @@
     G.ebullets.push({
       x: e.x,
       y: e.y + e.r * 0.5,
-      vx: Math.cos(a) * 300,
-      vy: Math.sin(a) * 300,
+      vx: Math.cos(a) * 330,
+      vy: Math.sin(a) * 330,
       r: 4.5,
       dmg: e.boss ? 22 : 15,
       color: '#ff5c8a',
@@ -786,6 +813,7 @@
     if (p.rapid > 0) p.rapid -= dt;
     if (p.spread > 0) p.spread -= dt;
     if (G.laser > 0) G.laser -= dt;
+    G.repairT = p.hp < 65 ? G.repairT + dt : 0;
 
     // waves
     G.waveT += dt;
@@ -851,8 +879,10 @@
     G.spawnCd -= dt;
     if (G.spawnCd <= 0) {
       spawnEnemy();
-      const base = Math.max(0.34, 0.98 - G.elapsed * 0.0065);
-      G.spawnCd = base * rand(0.7, 1.2);
+      const base = Math.max(0.55, 1.25 - G.elapsed * 0.005);
+      G.spawnCd = base * rand(0.75, 1.2);
+      // keep the screen from turning into a wall of hulls
+      if (G.enemies.length > 12) G.spawnCd += 0.3 * (G.enemies.length - 12);
     }
 
     // dust
@@ -937,7 +967,7 @@
         if (b.dead) continue;
         const dx = b.x - o.x;
         const dy = b.y - o.y;
-        const rr = o.r + 34;
+        const rr = o.r + 40;
         if (dx * dx + dy * dy < rr * rr) {
           b.dead = true;
           burst(b.x, b.y, 'rgba(199,125,255,0.95)', 3, 140);
@@ -948,10 +978,10 @@
         G.rings.push({ x: o.x, y: o.y, r: 12, max: 130, life: 0, dur: 0.5, color: '#c77dff' });
         burst(o.x, o.y, 'rgba(199,125,255,0.9)', 24, 300);
         for (const e of G.enemies) {
-          if (!e.dead && dist2(o, e) < 130 * 130) damageEnemy(e, 4);
+          if (!e.dead && dist2(o, e) < 145 * 145) damageEnemy(e, 7);
         }
         for (const b of G.ebullets) {
-          if (!b.dead && dist2(o, b) < 130 * 130) {
+          if (!b.dead && dist2(o, b) < 145 * 145) {
             b.dead = true;
             burst(b.x, b.y, 'rgba(199,125,255,0.9)', 2, 120);
           }
@@ -976,8 +1006,8 @@
           e.y = 132 + Math.sin(G.t * 2.2) * 12;
           e.fireCd -= dt;
           if (e.fireCd <= 0) {
-            e.fireCd = Math.max(0.75, 1.4 - G.wave * 0.02);
-            fanShoot(e, 5, 0.2, 300);
+            e.fireCd = Math.max(0.8, (1.5 - G.wave * 0.02) * fireScale());
+            fanShoot(e, 5, 0.2, 330);
           }
         }
       } else {
@@ -993,15 +1023,15 @@
         } else if (e.type === 'fighter' || e.type === 'elite') {
           e.fireCd -= dt;
           if (e.fireCd <= 0 && e.y > 50 && e.y < H * 0.78) {
-            e.fireCd = e.type === 'elite' ? 1.8 : rand(1.6, 2.6);
-            if (e.type === 'elite') fanShoot(e, 3, 0.24, 290);
+            e.fireCd = (e.type === 'elite' ? 1.55 : rand(1.35, 2.3)) * fireScale();
+            if (e.type === 'elite') fanShoot(e, 3, 0.24, 320);
             else enemyShoot(e);
           }
         } else if (e.type === 'bomber') {
           e.fireCd -= dt;
           if (e.fireCd <= 0 && e.y > 60 && e.y < H * 0.72) {
-            e.fireCd = rand(2.1, 3.1);
-            fanShoot(e, 3, 0.3, 240);
+            e.fireCd = rand(1.8, 2.8) * fireScale();
+            fanShoot(e, 3, 0.3, 265);
           }
         }
       }
