@@ -16,7 +16,6 @@
   const nebula = document.getElementById('nebulaCanvas');
   const launchBtn = document.getElementById('launchGame');
   const gameFab = document.getElementById('gameFab');
-  const heroPlayBtn = document.getElementById('heroPlayGame');
 
   const el = {
     start: $('#gameStart'),
@@ -2158,13 +2157,6 @@
   }
   if (gameFab) {
     gameFab.addEventListener('click', e => {
-      e.preventDefault();
-      e.stopPropagation();
-      openGame();
-    });
-  }
-  if (heroPlayBtn) {
-    heroPlayBtn.addEventListener('click', e => {
       e.preventDefault();
       e.stopPropagation();
       openGame();
