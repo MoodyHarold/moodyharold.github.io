@@ -803,21 +803,28 @@
     card.addEventListener('touchcancel', resetTilt, { passive: true });
   });
 
-  /* ---------- Custom cursor over the hero ---------- */
-  const heroCursor = $('#heroCursor');
-  if (heroCursor && heroSection && window.matchMedia('(pointer: fine)').matches) {
-    document.body.classList.add('has-hero-cursor');
-    const cursorDot = $('.hero-cursor-dot', heroCursor);
-    const cursorRing = $('.hero-cursor-ring', heroCursor);
+  /* ---------- Custom cursor: one personality per section ---------- */
+  const siteCursor = $('#heroCursor');
+  const footerEl = document.getElementById('siteFooter');
+  const turretBtn = document.getElementById('footerTurret');
+  const turretBarrel = turretBtn ? $('.turret-barrel', turretBtn) : null;
+  const turretHint = document.getElementById('turretLabel');
+  let aiming = false;
+
+  if (siteCursor && window.matchMedia('(pointer: fine)').matches) {
+    document.body.classList.add('has-custom-cursor');
+    const cursorDot = $('.hero-cursor-dot', siteCursor);
+    const cursorRing = $('.hero-cursor-ring', siteCursor);
+    const cursorLabel = $('.hero-cursor-label', siteCursor);
     const navEl = $('.navbar');
     let cx = -200;
     let cy = -200;
     let rx = -200;
     let ry = -200;
     let ringRaf = null;
-    const lag = prefersReducedMotion ? 1 : 0.2;
 
     const renderRing = () => {
+      const lag = siteCursor.dataset.mode === 'aim' ? 0.55 : (prefersReducedMotion ? 1 : 0.2);
       rx += (cx - rx) * lag;
       ry += (cy - ry) * lag;
       cursorRing.style.transform = `translate(${rx}px, ${ry}px) translate(-50%, -50%)`;
@@ -828,27 +835,207 @@
       }
     };
 
+    const modeFor = el => {
+      if (!el || !el.closest) return '';
+      const area = el.closest('#hero, #about, #skills, #projects, #experience, #contact, #siteFooter');
+      if (!area) return '';
+      if (area.id === 'siteFooter') return aiming ? 'aim' : 'footer';
+      return area.id;
+    };
+
+    const modeLabels = {
+      about: 'About',
+      skills: 'Tools',
+      projects: 'View',
+      experience: 'Journey',
+      contact: 'Say hi',
+    };
+
     const moveCursor = e => {
-      const h = heroSection.getBoundingClientRect();
       const navBottom = navEl ? navEl.getBoundingClientRect().bottom : 0;
-      const inside = e.clientX >= h.left && e.clientX <= h.right &&
-        e.clientY >= h.top && e.clientY <= h.bottom && e.clientY > navBottom;
-      if (!inside) {
-        heroCursor.classList.remove('is-visible');
+      const target = e.target;
+      const isForm = target && target.closest && target.closest('input, textarea, select');
+      const mode = !isForm && e.clientY > navBottom ? modeFor(target) : '';
+      if (!mode) {
+        siteCursor.classList.remove('is-visible');
         return;
       }
-      heroCursor.classList.add('is-visible');
+      siteCursor.classList.add('is-visible');
+      siteCursor.dataset.mode = mode;
+      if (cursorLabel) cursorLabel.textContent = modeLabels[mode] || '';
       cx = e.clientX;
       cy = e.clientY;
       cursorDot.style.transform = `translate(${cx}px, ${cy}px) translate(-50%, -50%)`;
       if (!ringRaf) ringRaf = requestAnimationFrame(renderRing);
-      const target = e.target;
-      heroCursor.classList.toggle('is-hover', !!(target && target.closest && target.closest('a, button, .brush-control')));
+      const interactive = mode !== 'aim' && target && target.closest &&
+        target.closest('a, button, .brush-control');
+      siteCursor.classList.toggle('is-hover', !!interactive);
     };
 
     window.addEventListener('pointermove', moveCursor, { passive: true });
     window.addEventListener('pointerdown', moveCursor, { passive: true });
-    document.addEventListener('mouseleave', () => heroCursor.classList.remove('is-visible'));
+    document.addEventListener('mouseleave', () => siteCursor.classList.remove('is-visible'));
+
+    document.addEventListener('turret-aim', () => {
+      if (siteCursor.classList.contains('is-visible')) {
+        siteCursor.dataset.mode = aiming ? 'aim' : 'footer';
+        if (cursorLabel) cursorLabel.textContent = '';
+      }
+    });
+  }
+
+  /* ---------- Footer turret: aim and fire ---------- */
+  if (turretBtn && footerEl) {
+    const finePointer = window.matchMedia('(pointer: fine)').matches;
+    let aimFrame = false;
+    let lastAim = null;
+
+    const aimAt = (clientX, clientY) => {
+      if (!turretBarrel) return;
+      const r = turretBtn.getBoundingClientRect();
+      const pivotX = r.left + r.width / 2;
+      const pivotY = r.top + r.height * 0.66;
+      const angle = Math.atan2(clientY - pivotY, clientX - pivotX);
+      turretBarrel.style.transform = `rotate(${(angle + Math.PI / 2).toFixed(3)}rad)`;
+    };
+
+    footerEl.addEventListener('pointermove', e => {
+      if (!aiming) return;
+      lastAim = { x: e.clientX, y: e.clientY };
+      if (aimFrame) return;
+      aimFrame = true;
+      requestAnimationFrame(() => {
+        aimFrame = false;
+        if (aiming && lastAim) aimAt(lastAim.x, lastAim.y);
+      });
+    }, { passive: true });
+
+    const setAiming = value => {
+      aiming = value;
+      footerEl.classList.toggle('is-aiming', aiming);
+      turretBtn.setAttribute('aria-pressed', aiming ? 'true' : 'false');
+      if (turretHint) {
+        turretHint.textContent = aiming
+          ? (finePointer ? 'Click to fire' : 'Tap to fire')
+          : 'Arm turret';
+      }
+      // While aiming, the hover brush is off — only shots damage the name.
+      if (window.FooterSignature && window.FooterSignature.setArmed) {
+        window.FooterSignature.setArmed(aiming);
+      }
+      document.dispatchEvent(new CustomEvent('turret-aim'));
+    };
+
+    const resetAim = () => {
+      setAiming(false);
+      if (turretBarrel) turretBarrel.style.transform = 'rotate(0rad)';
+    };
+
+    turretBtn.addEventListener('click', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (aiming) resetAim();
+      else setAiming(true);
+    });
+
+    const fire = (clientX, clientY) => {
+      aimAt(clientX, clientY);
+      if (prefersReducedMotion) return;
+
+      const r = turretBtn.getBoundingClientRect();
+      const pivotX = r.left + r.width / 2;
+      const pivotY = r.top + r.height * 0.66;
+      const angle = Math.atan2(clientY - pivotY, clientX - pivotX);
+      const dist = Math.hypot(clientX - pivotX, clientY - pivotY);
+      const reach = Math.max(28, r.height * 0.5);
+      const mx = pivotX + Math.cos(angle) * reach;
+      const my = pivotY + Math.sin(angle) * reach;
+
+      // Recoil
+      footerEl.classList.remove('is-firing');
+      void footerEl.offsetWidth;
+      footerEl.classList.add('is-firing');
+      setTimeout(() => footerEl.classList.remove('is-firing'), 220);
+
+      // Muzzle flash
+      const flash = document.createElement('span');
+      flash.className = 'turret-flash';
+      flash.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
+      flash.style.rotate = `${angle + Math.PI / 2}rad`;
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 220);
+
+      // Tracer beam
+      const tracer = document.createElement('span');
+      tracer.className = 'turret-tracer';
+      tracer.style.width = `${Math.max(20, dist)}px`;
+      tracer.style.transform = `translate(${mx}px, ${my}px) rotate(${angle}rad)`;
+      document.body.appendChild(tracer);
+      setTimeout(() => tracer.remove(), 240);
+
+      // Bullet
+      const shot = document.createElement('span');
+      shot.className = 'turret-shot';
+      shot.style.rotate = `${angle}rad`;
+      shot.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
+      document.body.appendChild(shot);
+      void shot.offsetWidth;
+      shot.style.transform = `translate(${clientX}px, ${clientY}px) translate(-50%, -50%)`;
+
+      let landed = false;
+      const impact = () => {
+        if (landed) return;
+        landed = true;
+        shot.remove();
+        if (window.FooterSignature && window.FooterSignature.fireAt) {
+          window.FooterSignature.fireAt(clientX, clientY);
+        }
+
+        const blast = document.createElement('span');
+        blast.className = 'turret-impact';
+        blast.style.transform = `translate(${clientX}px, ${clientY}px) translate(-50%, -50%)`;
+        document.body.appendChild(blast);
+        setTimeout(() => blast.remove(), 540);
+
+        // Metal sparks flying from the impact.
+        for (let i = 0; i < 6; i++) {
+          const spark = document.createElement('span');
+          spark.className = 'turret-spark';
+          spark.style.transform = `translate(${clientX}px, ${clientY}px) translate(-50%, -50%)`;
+          document.body.appendChild(spark);
+          const a = Math.random() * Math.PI * 2;
+          const d = 26 + Math.random() * 54;
+          requestAnimationFrame(() => {
+            spark.style.transform = `translate(${clientX + Math.cos(a) * d}px, ${clientY + Math.sin(a) * d}px) translate(-50%, -50%) scale(0.2)`;
+            spark.style.opacity = '0';
+          });
+          setTimeout(() => spark.remove(), 440);
+        }
+      };
+      shot.addEventListener('transitionend', impact, { once: true });
+      setTimeout(impact, 260);
+    };
+
+    footerEl.addEventListener('contextmenu', e => {
+      if (!aiming) return;
+      e.preventDefault();
+      fire(e.clientX, e.clientY);
+    });
+
+    footerEl.addEventListener('click', e => {
+      if (!aiming) return;
+      if (e.target.closest && e.target.closest('#footerTurret')) return;
+      e.preventDefault();
+      fire(e.clientX, e.clientY);
+    });
+
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && aiming) resetAim();
+    });
+
+    if (prefersReducedMotion) {
+      turretBtn.hidden = true;
+    }
   }
 
   /* ---------- Smooth scroll (Lenis) on every device ---------- */

@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=41">
+  <link rel="stylesheet" href="style.css?v=43">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -44,6 +44,10 @@
 <body>
 
   <div class="cursor-spotlight" id="cursorSpotlight" aria-hidden="true"></div>
+  <div class="hero-cursor" id="heroCursor" aria-hidden="true">
+    <span class="hero-cursor-ring"><span class="hero-cursor-label"></span></span>
+    <span class="hero-cursor-dot"></span>
+  </div>
   <div class="scroll-progress" aria-hidden="true"></div>
 
   <nav class="navbar">
@@ -92,10 +96,6 @@
       <button type="button" class="brush-size-btn is-active" data-brush-size="120" aria-pressed="true" aria-label="Small brush">S</button>
       <button type="button" class="brush-size-btn" data-brush-size="200" aria-pressed="false" aria-label="Medium brush">M</button>
       <button type="button" class="brush-size-btn" data-brush-size="300" aria-pressed="false" aria-label="Large brush">L</button>
-    </div>
-    <div class="hero-cursor" id="heroCursor" aria-hidden="true">
-      <span class="hero-cursor-ring"></span>
-      <span class="hero-cursor-dot"></span>
     </div>
   </section>
 
@@ -354,6 +354,13 @@
       <p class="footer-line">&copy; 2026 <span class="footer-name">Moody Harold</span></p>
       <p class="footer-sub">Built with ☕, 💜 and 9 orbiting planets</p>
     </div>
+    <div class="footer-turret-wrap">
+      <span class="turret-hint" id="turretLabel" aria-hidden="true">Arm turret</span>
+      <button class="footer-turret" id="footerTurret" type="button" aria-label="Turret: click to aim, right-click to fire" aria-pressed="false">
+        <span class="turret-barrel" aria-hidden="true"></span>
+        <span class="turret-base" aria-hidden="true"></span>
+      </button>
+    </div>
   </footer>
 
   </div>
@@ -404,7 +411,7 @@
 
   <script src="https://unpkg.com/lenis@1.1.18/dist/lenis.min.js"></script>
   <script src="js/nebula.js?v=3"></script>
-  <script src="js/footer-particles.js?v=6"></script>
-  <script src="js/script.js?v=30"></script>
+  <script src="js/footer-particles.js?v=8"></script>
+  <script src="js/script.js?v=33"></script>
 </body>
 </html>

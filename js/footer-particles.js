@@ -10,11 +10,9 @@
   const name = document.getElementById('footerMark');
   const canvas = document.getElementById('footerParticles');
   if (!wrap || !name || !canvas) return;
-  /* Skip on touch/coarse pointers: the canvas + getImageData loop is heavy
-     and the brush effect is cursor-driven anyway. */
-  if (window.matchMedia('(pointer: coarse)').matches) return;
 
   const ctx = canvas.getContext('2d');
+  const isCoarse = window.matchMedia('(pointer: coarse)').matches;
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const textLayer = document.createElement('canvas');
@@ -27,8 +25,10 @@
   let lastTime = 0;
   let pointer = null;
   let built = false;
+  let armed = false;
 
-  const MAX_PARTICLES = 3200;
+  // Phones get a lighter grain field so the turret stays smooth.
+  const MAX_PARTICLES = isCoarse ? 1400 : 3200;
 
   function brushRadius() {
     return Math.max(64, Math.min(170, box.height * 0.78));
@@ -53,7 +53,7 @@
   function measure() {
     const rect = name.getBoundingClientRect();
     box = { width: Math.max(1, rect.width), height: Math.max(1, rect.height) };
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, isCoarse ? 1.5 : 2);
 
     canvas.width = Math.round(box.width * dpr);
     canvas.height = Math.round(box.height * dpr);
@@ -101,7 +101,7 @@
     const w = textLayer.width;
     const h = textLayer.height;
     const data = textCtx.getImageData(0, 0, w, h).data;
-    const step = box.width > 900 ? 4 : box.width > 600 ? 3 : 2;
+    const step = isCoarse ? 4 : (box.width > 900 ? 4 : box.width > 600 ? 3 : 2);
     const list = [];
 
     for (let y = 0; y < h; y += step) {
@@ -256,14 +256,23 @@
   }
 
   /* ---------- Input ---------- */
-  if (!reducedMotion) {
+  // The hover brush is cursor-driven; keep it off touch screens.
+  // While the turret is armed, hover must not shatter the name — only shots do.
+  if (!reducedMotion && !isCoarse) {
     wrap.addEventListener('pointermove', e => {
+      if (armed) return;
       pointer = { x: e.clientX, y: e.clientY };
       brush(e.clientX, e.clientY);
     });
 
-    wrap.addEventListener('pointerdown', e => brush(e.clientX, e.clientY));
-    wrap.addEventListener('pointerenter', e => brush(e.clientX, e.clientY));
+    wrap.addEventListener('pointerdown', e => {
+      if (armed) return;
+      brush(e.clientX, e.clientY);
+    });
+    wrap.addEventListener('pointerenter', e => {
+      if (armed) return;
+      brush(e.clientX, e.clientY);
+    });
 
     wrap.addEventListener('pointerleave', () => {
       pointer = null;
@@ -282,13 +291,56 @@
       }
       if (any) start();
     });
-
-    let resizeTimer;
-    window.addEventListener('resize', () => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(fitName, 160);
-    }, { passive: true });
   }
+
+  let resizeTimer;
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(fitName, 160);
+  }, { passive: true });
+
+  /* ---------- Turret fire: blast a hole in the name ---------- */
+  function fireAt(clientX, clientY) {
+    if (!built || reducedMotion) return false;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    const px = clientX - rect.left;
+    const py = clientY - rect.top;
+    const radius = Math.max(48, Math.min(120, box.height * 0.62));
+    const particlesList = particles;
+    let hit = 0;
+
+    for (const p of particlesList) {
+      if (p.state !== 'home') continue;
+      const dx = p.hx - px;
+      const dy = p.hy - py;
+      const dist = Math.hypot(dx, dy);
+      if (dist > radius) continue;
+
+      const falloff = 1 - dist / radius;
+      const len = dist || 1;
+      const speed = 240 + falloff * 480 + Math.random() * 220;
+      p.state = 'flying';
+      p.vx = (dx / len) * speed + (Math.random() - 0.5) * 150;
+      p.vy = (dy / len) * speed - 100 - Math.random() * 240;
+      p.life = 1.0 + Math.random() * 1.1;
+      p.alpha = 1;
+      hit++;
+    }
+
+    if (hit) start();
+    return hit > 0;
+  }
+
+  /*
+   * While armed (turret aiming), the cursor-driven brush is disabled so the
+   * only thing that can damage the name is an actual shot.
+   */
+  function setArmed(value) {
+    armed = !!value;
+  }
+
+  window.FooterSignature = { fireAt, setArmed };
 
   /* ---------- Boot ---------- */
   fitName();
