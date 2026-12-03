@@ -3975,6 +3975,101 @@ footer.site-footer.is-firing .turret-barrel {
   100% { opacity: 0; scale: 4.6; }
 }
 
+/* Power-blast cooldown meter, tucked inside the hint pill */
+.turret-charge {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.turret-charge::after {
+  content: '';
+  display: block;
+  height: 100%;
+  width: var(--charge, 100%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #ff5c8a, #ffd479);
+  transition: width 0.1s linear;
+}
+
+footer.site-footer.is-aiming .turret-charge,
+footer.site-footer.is-cooling .turret-charge {
+  opacity: 1;
+}
+
+footer.site-footer.is-cooling .turret-hint {
+  color: rgba(255, 212, 121, 0.95);
+  border-color: rgba(255, 212, 121, 0.5);
+}
+
+.turret-hint.is-denied {
+  animation: turretDenied 0.3s ease;
+}
+
+@keyframes turretDenied {
+  0%, 100% { translate: 0 0; }
+  25% { translate: -4px 0; }
+  75% { translate: 4px 0; }
+}
+
+/* Power shot variants */
+.turret-flash.is-power {
+  width: 84px;
+  height: 84px;
+  box-shadow: 0 0 60px rgba(255, 31, 90, 0.95);
+}
+
+.turret-tracer.is-power {
+  height: 4px;
+  box-shadow: 0 0 16px rgba(255, 31, 90, 0.95);
+}
+
+.turret-shot.is-power {
+  width: 26px;
+  height: 7px;
+  background: linear-gradient(90deg, #fff, #ffd479, #ff5c8a);
+  box-shadow: 0 0 18px 5px rgba(255, 31, 90, 0.9);
+}
+
+.turret-impact.is-power {
+  width: 46px;
+  height: 46px;
+  border-width: 3px;
+  animation-duration: 0.75s;
+}
+
+.turret-screen-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 1250;
+  pointer-events: none;
+  background: radial-gradient(circle at var(--fx, 50%) var(--fy, 50%), rgba(255, 31, 90, 0.32), transparent 58%);
+  animation: turretScreenFlash 0.35s ease-out forwards;
+}
+
+@keyframes turretScreenFlash {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+footer.site-footer.is-power-firing .turret-barrel {
+  animation: turretRecoilPower 0.4s ease-out;
+}
+
+@keyframes turretRecoilPower {
+  0%   { translate: 0 0; }
+  25%  { translate: 0 -7px; }
+  60%  { translate: 0 12px; }
+  100% { translate: 0 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .footer-turret-wrap { display: none; }
 }

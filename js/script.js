@@ -809,6 +809,7 @@
   const turretBtn = document.getElementById('footerTurret');
   const turretBarrel = turretBtn ? $('.turret-barrel', turretBtn) : null;
   const turretHint = document.getElementById('turretLabel');
+  const turretText = document.getElementById('turretText');
   let aiming = false;
 
   if (siteCursor && window.matchMedia('(pointer: fine)').matches) {
@@ -899,6 +900,59 @@
       turretBarrel.style.transform = `rotate(${(angle + Math.PI / 2).toFixed(3)}rad)`;
     };
 
+    /* Power blast: heavy damage, recharges over 20 seconds. */
+    const POWER_COOLDOWN = 20000;
+    let powerReadyAt = 0;
+    let cooldownRaf = null;
+    let lastCooldownSec = -1;
+
+    const setCharge = ratio => {
+      if (!turretHint) return;
+      turretHint.style.setProperty('--charge', `${Math.round(ratio * 100)}%`);
+    };
+
+    const updateHint = () => {
+      if (!turretText) return;
+      if (!aiming) {
+        turretText.textContent = 'Click to play';
+        return;
+      }
+      const now = performance.now();
+      if (now < powerReadyAt) {
+        turretText.textContent = `Blast ${Math.max(0, Math.ceil((powerReadyAt - now) / 1000))}s`;
+      } else {
+        turretText.textContent = finePointer ? 'L fire · R blast' : 'Tap fire · hold blast';
+      }
+    };
+
+    const startCooldown = () => {
+      powerReadyAt = performance.now() + POWER_COOLDOWN;
+      footerEl.classList.add('is-cooling');
+      lastCooldownSec = -1;
+      setCharge(0);
+      updateHint();
+      if (cooldownRaf) cancelAnimationFrame(cooldownRaf);
+      const tick = now => {
+        const remain = powerReadyAt - now;
+        const ratio = Math.min(1, Math.max(0, 1 - remain / POWER_COOLDOWN));
+        setCharge(ratio);
+        const secs = Math.max(0, Math.ceil(remain / 1000));
+        if (secs !== lastCooldownSec) {
+          lastCooldownSec = secs;
+          updateHint();
+        }
+        if (remain > 0) {
+          cooldownRaf = requestAnimationFrame(tick);
+        } else {
+          cooldownRaf = null;
+          footerEl.classList.remove('is-cooling');
+          setCharge(1);
+          updateHint();
+        }
+      };
+      cooldownRaf = requestAnimationFrame(tick);
+    };
+
     footerEl.addEventListener('pointermove', e => {
       if (!aiming) return;
       lastAim = { x: e.clientX, y: e.clientY };
@@ -914,11 +968,7 @@
       aiming = value;
       footerEl.classList.toggle('is-aiming', aiming);
       turretBtn.setAttribute('aria-pressed', aiming ? 'true' : 'false');
-      if (turretHint) {
-        turretHint.textContent = aiming
-          ? (finePointer ? 'Click to fire' : 'Tap to fire')
-          : 'Click to play';
-      }
+      updateHint();
       // While aiming, the hover brush is off — only shots damage the name.
       if (window.FooterSignature && window.FooterSignature.setArmed) {
         window.FooterSignature.setArmed(aiming);
@@ -938,49 +988,74 @@
       else setAiming(true);
     });
 
-    const fire = (clientX, clientY) => {
+    const fire = (clientX, clientY, power = false) => {
+      if (power && performance.now() < powerReadyAt) {
+        if (turretHint) {
+          turretHint.classList.remove('is-denied');
+          void turretHint.offsetWidth;
+          turretHint.classList.add('is-denied');
+          setTimeout(() => turretHint.classList.remove('is-denied'), 320);
+        }
+        updateHint();
+        return;
+      }
+
       aimAt(clientX, clientY);
       if (prefersReducedMotion) return;
+
+      if (power) startCooldown();
 
       const r = turretBtn.getBoundingClientRect();
       const pivotX = r.left + r.width / 2;
       const pivotY = r.top + r.height * 0.66;
       const angle = Math.atan2(clientY - pivotY, clientX - pivotX);
       const dist = Math.hypot(clientX - pivotX, clientY - pivotY);
-      const reach = Math.max(28, r.height * 0.5);
+      const reach = Math.max(28, r.height * (power ? 0.58 : 0.5));
       const mx = pivotX + Math.cos(angle) * reach;
       const my = pivotY + Math.sin(angle) * reach;
+      const powerClass = power ? ' is-power' : '';
+      const flight = power ? 0.28 : 0.2;
 
       // Recoil
-      footerEl.classList.remove('is-firing');
+      footerEl.classList.remove('is-firing', 'is-power-firing');
       void footerEl.offsetWidth;
-      footerEl.classList.add('is-firing');
-      setTimeout(() => footerEl.classList.remove('is-firing'), 220);
+      footerEl.classList.add(power ? 'is-power-firing' : 'is-firing');
+      setTimeout(() => footerEl.classList.remove('is-firing', 'is-power-firing'), power ? 420 : 220);
 
       // Muzzle flash
       const flash = document.createElement('span');
-      flash.className = 'turret-flash';
+      flash.className = 'turret-flash' + powerClass;
       flash.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
       flash.style.rotate = `${angle + Math.PI / 2}rad`;
       document.body.appendChild(flash);
-      setTimeout(() => flash.remove(), 220);
+      setTimeout(() => flash.remove(), power ? 280 : 220);
 
       // Tracer beam
       const tracer = document.createElement('span');
-      tracer.className = 'turret-tracer';
+      tracer.className = 'turret-tracer' + powerClass;
       tracer.style.width = `${Math.max(20, dist)}px`;
       tracer.style.transform = `translate(${mx}px, ${my}px) rotate(${angle}rad)`;
       document.body.appendChild(tracer);
-      setTimeout(() => tracer.remove(), 240);
+      setTimeout(() => tracer.remove(), power ? 300 : 240);
 
       // Bullet
       const shot = document.createElement('span');
-      shot.className = 'turret-shot';
+      shot.className = 'turret-shot' + powerClass;
       shot.style.rotate = `${angle}rad`;
+      shot.style.transitionDuration = `${flight}s`;
       shot.style.transform = `translate(${mx}px, ${my}px) translate(-50%, -50%)`;
       document.body.appendChild(shot);
       void shot.offsetWidth;
       shot.style.transform = `translate(${clientX}px, ${clientY}px) translate(-50%, -50%)`;
+
+      if (power) {
+        const screen = document.createElement('span');
+        screen.className = 'turret-screen-flash';
+        screen.style.setProperty('--fx', `${(clientX / window.innerWidth) * 100}%`);
+        screen.style.setProperty('--fy', `${(clientY / window.innerHeight) * 100}%`);
+        document.body.appendChild(screen);
+        setTimeout(() => screen.remove(), 400);
+      }
 
       let landed = false;
       const impact = () => {
@@ -988,50 +1063,88 @@
         landed = true;
         shot.remove();
         if (window.FooterSignature && window.FooterSignature.fireAt) {
-          window.FooterSignature.fireAt(clientX, clientY);
+          window.FooterSignature.fireAt(clientX, clientY, power);
         }
 
         const blast = document.createElement('span');
-        blast.className = 'turret-impact';
+        blast.className = 'turret-impact' + powerClass;
         blast.style.transform = `translate(${clientX}px, ${clientY}px) translate(-50%, -50%)`;
         document.body.appendChild(blast);
-        setTimeout(() => blast.remove(), 540);
+        setTimeout(() => blast.remove(), power ? 800 : 540);
 
         // Metal sparks flying from the impact.
-        for (let i = 0; i < 6; i++) {
+        const sparkCount = power ? 14 : 6;
+        for (let i = 0; i < sparkCount; i++) {
           const spark = document.createElement('span');
           spark.className = 'turret-spark';
           spark.style.transform = `translate(${clientX}px, ${clientY}px) translate(-50%, -50%)`;
           document.body.appendChild(spark);
           const a = Math.random() * Math.PI * 2;
-          const d = 26 + Math.random() * 54;
+          const d = (power ? 40 : 26) + Math.random() * (power ? 110 : 54);
           requestAnimationFrame(() => {
             spark.style.transform = `translate(${clientX + Math.cos(a) * d}px, ${clientY + Math.sin(a) * d}px) translate(-50%, -50%) scale(0.2)`;
             spark.style.opacity = '0';
           });
-          setTimeout(() => spark.remove(), 440);
+          setTimeout(() => spark.remove(), 480);
         }
       };
       shot.addEventListener('transitionend', impact, { once: true });
-      setTimeout(impact, 260);
+      setTimeout(impact, power ? 340 : 260);
     };
 
     footerEl.addEventListener('contextmenu', e => {
       if (!aiming) return;
       e.preventDefault();
-      fire(e.clientX, e.clientY);
+      fire(e.clientX, e.clientY, true);
     });
 
     footerEl.addEventListener('click', e => {
       if (!aiming) return;
       if (e.target.closest && e.target.closest('#footerTurret')) return;
       e.preventDefault();
-      fire(e.clientX, e.clientY);
+      if (performance.now() - touchPowerAt < 700) return;
+      fire(e.clientX, e.clientY, false);
     });
+
+    // Touch devices have no right button: hold to charge the power blast.
+    let touchPressTimer = null;
+    let touchStart = null;
+    let touchPowerAt = 0;
+
+    footerEl.addEventListener('pointerdown', e => {
+      if (!aiming || e.pointerType !== 'touch') return;
+      if (e.target.closest && e.target.closest('#footerTurret')) return;
+      if (performance.now() < powerReadyAt) return;
+      touchStart = { x: e.clientX, y: e.clientY };
+      clearTimeout(touchPressTimer);
+      touchPressTimer = setTimeout(() => {
+        touchPressTimer = null;
+        touchPowerAt = performance.now();
+        fire(touchStart.x, touchStart.y, true);
+      }, 500);
+    }, { passive: true });
+
+    footerEl.addEventListener('pointermove', e => {
+      if (!touchPressTimer || !touchStart) return;
+      if (Math.hypot(e.clientX - touchStart.x, e.clientY - touchStart.y) > 12) {
+        clearTimeout(touchPressTimer);
+        touchPressTimer = null;
+      }
+    }, { passive: true });
+
+    const endTouchPress = () => {
+      clearTimeout(touchPressTimer);
+      touchPressTimer = null;
+    };
+    footerEl.addEventListener('pointerup', endTouchPress, { passive: true });
+    footerEl.addEventListener('pointercancel', endTouchPress, { passive: true });
 
     document.addEventListener('keydown', e => {
       if (e.key === 'Escape' && aiming) resetAim();
     });
+
+    setCharge(1);
+    updateHint();
 
     if (prefersReducedMotion) {
       turretBtn.hidden = true;

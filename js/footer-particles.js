@@ -300,13 +300,15 @@
   }, { passive: true });
 
   /* ---------- Turret fire: blast a hole in the name ---------- */
-  function fireAt(clientX, clientY) {
+  function fireAt(clientX, clientY, power) {
     if (!built || reducedMotion) return false;
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return false;
     const px = clientX - rect.left;
     const py = clientY - rect.top;
-    const radius = Math.max(48, Math.min(120, box.height * 0.62));
+    const baseRadius = Math.max(48, Math.min(120, box.height * 0.62));
+    const radius = power ? baseRadius * 2.2 : baseRadius;
+    const powerScale = power ? 1.9 : 1;
     const particlesList = particles;
     let hit = 0;
 
@@ -319,11 +321,11 @@
 
       const falloff = 1 - dist / radius;
       const len = dist || 1;
-      const speed = 240 + falloff * 480 + Math.random() * 220;
+      const speed = (240 + falloff * 480 + Math.random() * 220) * powerScale;
       p.state = 'flying';
-      p.vx = (dx / len) * speed + (Math.random() - 0.5) * 150;
-      p.vy = (dy / len) * speed - 100 - Math.random() * 240;
-      p.life = 1.0 + Math.random() * 1.1;
+      p.vx = (dx / len) * speed + (Math.random() - 0.5) * 150 * powerScale;
+      p.vy = (dy / len) * speed - 100 - Math.random() * 240 * powerScale;
+      p.life = (1.0 + Math.random() * 1.1) * (power ? 1.7 : 1);
       p.alpha = 1;
       hit++;
     }
