@@ -39,7 +39,8 @@
     const currentScroll = window.scrollY;
     const maxScroll = docEl.scrollHeight - window.innerHeight;
 
-    navbar.classList.toggle('hidden', currentScroll > lastScroll && currentScroll > 80);
+    // Sticky nav: it stays pinned on every device (no hide-on-scroll).
+    navbar.classList.remove('hidden');
 
     const heroEl = document.getElementById('hero');
     const solidFrom = heroEl ? Math.max(80, heroEl.offsetHeight - navbar.offsetHeight) : 80;
@@ -106,13 +107,14 @@
 
   /* ---------- Galaxy background ---------- */
   (function createGalaxyBackground() {
-    if (isCoarsePointer) return;
     const skills = $('#skills');
     if (!skills) return;
     const container = document.createElement('div');
     container.className = 'stars';
 
-    for (let i = 0; i < 120; i++) {
+    // Fewer stars on phones, but the same sky.
+    const starCount = isCoarsePointer ? 42 : 120;
+    for (let i = 0; i < starCount; i++) {
       const star = document.createElement('div');
       star.className = 'star';
       star.style.left = Math.random() * 100 + '%';
@@ -123,7 +125,7 @@
       container.appendChild(star);
     }
 
-    const systems = [
+    const systems = isCoarsePointer ? [] : [
       { left: 8, top: 12, size: 18, color: '#ffdd88', ringCount: 2 },
       { left: 85, top: 8, size: 14, color: '#88bbff', ringCount: 1 },
       { left: 92, top: 55, size: 20, color: '#ffaaff', ringCount: 2 },
@@ -270,7 +272,7 @@
   }
 
   function startOrbits() {
-    if (orbitsRunning || prefersReducedMotion || isCoarsePointer) return;
+    if (orbitsRunning || prefersReducedMotion) return;
     orbitsRunning = true;
     animId = requestAnimationFrame(animatePlanets);
   }
@@ -706,6 +708,100 @@
       if (e.key === 'Escape') closeLivePreview();
     });
   }
+
+  /* ---------- Cursor spotlight, magnetic buttons, card tilt ---------- */
+  const spotlight = $('#cursorSpotlight');
+
+  // Spotlight follows a fine pointer with a soft lag.
+  if (spotlight && !prefersReducedMotion && !isCoarsePointer) {
+    let sx = window.innerWidth / 2;
+    let sy = window.innerHeight / 2;
+    let tx = sx;
+    let ty = sy;
+    let running = false;
+    let activated = false;
+
+    const renderSpot = () => {
+      sx += (tx - sx) * 0.18;
+      sy += (ty - sy) * 0.18;
+      spotlight.style.transform = `translate3d(${sx}px, ${sy}px, 0)`;
+      if (Math.abs(tx - sx) > 0.4 || Math.abs(ty - sy) > 0.4) {
+        requestAnimationFrame(renderSpot);
+      } else {
+        running = false;
+      }
+    };
+
+    window.addEventListener('pointermove', e => {
+      tx = e.clientX;
+      ty = e.clientY;
+      if (!activated) {
+        activated = true;
+        spotlight.classList.add('is-active');
+      }
+      if (!running) {
+        running = true;
+        requestAnimationFrame(renderSpot);
+      }
+    }, { passive: true });
+  }
+
+  // Magnetic buttons lean toward the cursor.
+  if (!prefersReducedMotion && !isCoarsePointer) {
+    $$('.btn, .btn-small, .social-link, .nav-logo').forEach(el => {
+      const pull = el.classList.contains('social-link') || el.classList.contains('nav-logo') ? 5 : 10;
+      const move = e => {
+        const r = el.getBoundingClientRect();
+        const dx = e.clientX - (r.left + r.width / 2);
+        const dy = e.clientY - (r.top + r.height / 2);
+        el.style.transform = `translate(${dx / pull}px, ${dy / pull}px)`;
+      };
+      const reset = () => { el.style.transform = ''; };
+      el.addEventListener('pointermove', move);
+      el.addEventListener('pointerleave', reset);
+      el.addEventListener('blur', reset);
+    });
+  }
+
+  // Project cards tilt in 3D — pointer on desktop, press on touch.
+  $$('.project-card').forEach(card => {
+    if (prefersReducedMotion) return;
+    const max = 7;
+
+    const tiltTo = (clientX, clientY) => {
+      const r = card.getBoundingClientRect();
+      if (!r.width || !r.height) return;
+      const px = Math.min(Math.max((clientX - r.left) / r.width, 0), 1);
+      const py = Math.min(Math.max((clientY - r.top) / r.height, 0), 1);
+      const rx = (0.5 - py) * max * 2;
+      const ry = (px - 0.5) * max * 2;
+      card.style.setProperty('--gx', (px * 100).toFixed(1) + '%');
+      card.style.setProperty('--gy', (py * 100).toFixed(1) + '%');
+      card.classList.add('is-tilting');
+      card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-4px)`;
+    };
+
+    const resetTilt = () => {
+      card.classList.remove('is-tilting');
+      card.style.transform = '';
+    };
+
+    card.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch') return;
+      tiltTo(e.clientX, e.clientY);
+    });
+    card.addEventListener('pointerleave', e => {
+      if (e.pointerType === 'touch') return;
+      resetTilt();
+    });
+
+    card.addEventListener('touchstart', e => {
+      const t = e.touches[0];
+      if (t) tiltTo(t.clientX, t.clientY);
+    }, { passive: true });
+    card.addEventListener('touchend', resetTilt, { passive: true });
+    card.addEventListener('touchcancel', resetTilt, { passive: true });
+  });
 
   /* ---------- Smooth scroll (Lenis) ---------- */
   if (typeof Lenis !== 'undefined' && !prefersReducedMotion && !isCoarsePointer) {
