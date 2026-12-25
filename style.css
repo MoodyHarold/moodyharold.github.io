@@ -13,6 +13,8 @@ html {
   /* scroll-behavior handled by Lenis when JS runs; native smooth scroll is
      the no-JS fallback (see <noscript> in index.html). */
   scroll-behavior: auto;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 :root {
@@ -3401,11 +3403,10 @@ h1, h2, h3, h4,
     animation: none !important;
   }
 
-  /* Hero brush mask-image is paint-heavy; drop it on mobile (brush is disabled anyway) */
+  /* Hero brush is disabled on touch, so hide the alt portrait completely.
+     Leaving it visible makes a ghosted double image over the real photo. */
   .hero-bg::after {
-    -webkit-mask-image: none !important;
-    mask-image: none !important;
-    opacity: 0.35;
+    display: none !important;
   }
 
   /* Fixed header: avoid backdrop-filter repaints while scrolling */
