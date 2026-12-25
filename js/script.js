@@ -1162,7 +1162,7 @@
     }
   }
 
-  /* ---------- Smooth scroll (Lenis) on every device ---------- */
+  /* ---------- Smooth scroll (Lenis) on desktop wheel; native touch on phones ---------- */
   if (typeof Lenis !== 'undefined' && !prefersReducedMotion) {
     try {
       lenis = new Lenis({
@@ -1170,9 +1170,9 @@
         easing: t => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
         smoothWheel: true,
         wheelMultiplier: 1,
-        // Touch devices get the same eased scroll instead of native momentum.
-        syncTouch: true,
-        syncTouchLerp: 0.09,
+        // Keep touch scrolling native. Lenis syncTouch is unstable on iOS
+        // and replaces Safari's momentum with a short, heavy glide.
+        syncTouch: false,
         touchMultiplier: 1,
       });
       function raf(time) {

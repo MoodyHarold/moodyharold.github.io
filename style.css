@@ -206,6 +206,7 @@ body {
 /* ---------- Hero ---------- */
 #hero {
   min-height: 100vh;
+  min-height: 100svh;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -217,13 +218,6 @@ body {
 }
 
 /* Hero background: suited shot by default, the masked one fades in on hover */
-.hero-sharpen-defs {
-  position: absolute;
-  width: 0;
-  height: 0;
-  overflow: hidden;
-}
-
 .hero-bg {
   position: absolute;
   inset: 0;
@@ -231,8 +225,6 @@ body {
   z-index: 0;
   will-change: transform, opacity;
   transform-origin: center;
-  /* Gentle unsharp mask: the source photo is 1376px wide and gets enlarged to fill the viewport. */
-  filter: url('#heroSharpen');
 }
 
 .hero-bg::after {
@@ -1734,6 +1726,7 @@ body.has-custom-cursor .game-fab { cursor: none; }
     right: -100%;
     width: 70%;
     height: 100vh;
+    height: 100dvh;
     background: rgba(18, 18, 26, 0.85);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
