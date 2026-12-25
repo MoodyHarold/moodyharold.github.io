@@ -89,21 +89,26 @@
   });
 
   /* ---------- Reveal on scroll (staggered) ---------- */
-  const revealObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('visible');
+  // Hide sections only after the observer is ready. If script.js fails to
+  // load or IntersectionObserver is missing, the CSS keeps sections visible.
+  const revealTargets = $$('.about-content, .projects-grid, .contact-content, .reveal');
+  if ('IntersectionObserver' in window && !prefersReducedMotion) {
+    docEl.classList.add('reveal-ready');
+    const revealObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
 
-        entry.target.querySelectorAll('.stat-number').forEach(animateCounter);
-        revealObserver.unobserve(entry.target);
-      }
-    });
-  }, { threshold: 0.15 });
+          entry.target.querySelectorAll('.stat-number').forEach(animateCounter);
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.15 });
 
-  $$('.about-content, .projects-grid, .contact-content, .reveal').forEach(el => {
-    if (!prefersReducedMotion) revealObserver.observe(el);
-    else el.classList.add('visible');
-  });
+    revealTargets.forEach(el => revealObserver.observe(el));
+  } else {
+    revealTargets.forEach(el => el.classList.add('visible'));
+  }
 
   /* ---------- Galaxy background ---------- */
   (function createGalaxyBackground() {
@@ -285,12 +290,16 @@
     }
   }
 
-  const orbitObserver = new IntersectionObserver(entries => {
-    entries.forEach(entry => startOrbits());
-    if (!entries.some(e => e.isIntersecting)) stopOrbits();
-  }, { threshold: 0.05 });
+  if ('IntersectionObserver' in window) {
+    const orbitObserver = new IntersectionObserver(entries => {
+      entries.forEach(entry => startOrbits());
+      if (!entries.some(e => e.isIntersecting)) stopOrbits();
+    }, { threshold: 0.05 });
 
-  orbitObserver.observe(solarSystem);
+    orbitObserver.observe(solarSystem);
+  } else {
+    startOrbits();
+  }
 
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) stopOrbits();

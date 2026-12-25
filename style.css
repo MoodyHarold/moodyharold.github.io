@@ -506,17 +506,23 @@ body {
 }
 
 /* ---------- Reveal system ---------- */
+/* Visible by default. script.js adds .reveal-ready to <html> only when the
+   observer is active. If the script fails to load or IntersectionObserver is
+   missing, sections stay visible. */
 .reveal {
-  opacity: 0;
-  transform: translateY(40px);
   transition:
     opacity 0.7s var(--ease-out),
     transform 0.7s var(--ease-out);
   transition-delay: var(--d, 0s);
+}
+
+html.reveal-ready .reveal {
+  opacity: 0;
+  transform: translateY(40px);
   will-change: opacity, transform;
 }
 
-.reveal.visible {
+html.reveal-ready .reveal.visible {
   opacity: 1;
   transform: translateY(0);
 }
@@ -1816,9 +1822,10 @@ body.has-custom-cursor .game-fab { cursor: none; }
     scroll-behavior: auto;
   }
 
-  .reveal {
-    opacity: 1;
-    transform: none;
+  .reveal,
+  html.reveal-ready .reveal {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
 
@@ -3518,7 +3525,7 @@ h1, h2, h3, h4,
 .project-card.is-tilting::after { opacity: 1; }
 
 /* A touch more depth on scroll-in */
-.reveal {
+html.reveal-ready .reveal {
   transform: translateY(32px) scale(0.985);
 }
 
