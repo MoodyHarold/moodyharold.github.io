@@ -117,7 +117,7 @@
   }
 
   const CV_SHARED = {
-    name: 'Moody Harold',
+    name: 'Moody Harold Mndewa',
     location: 'Moshi, Kilimanjaro, Tanzania',
     email: 'moodharold@gmail.com',
     phone: '+255 616 569 905',
@@ -233,10 +233,10 @@
     const RULE = [209, 213, 219];
 
     doc.setProperties({
-      title: `Moody Harold — ${CV.role} CV`,
-      author: 'Moody Harold',
+      title: `${CV.name} — ${CV.role} CV`,
+      author: CV.name,
       subject: `${CV.role} CV`,
-      keywords: `Moody Harold, ${CV.role}, PHP, MySQL, HTML, CSS, JavaScript, Flutter, Tanzania`,
+      keywords: `${CV.name}, ${CV.role}, PHP, MySQL, HTML, CSS, JavaScript, Flutter, Tanzania`,
       creator: 'moodyharold.github.io',
     });
 
