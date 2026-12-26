@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=54">
+  <link rel="stylesheet" href="style.css?v=58">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -77,6 +77,10 @@
         <p class="hero-desc">Building innovative solutions through code and creativity.</p>
         <div class="hero-buttons">
           <a href="#projects" class="btn btn-primary">View Projects</a>
+          <button type="button" class="btn btn-outline cv-open-btn" id="cvPreviewBtn">
+            <i class="fas fa-file-lines" aria-hidden="true"></i>
+            Preview CV
+          </button>
           <a href="#contact" class="btn btn-outline">Get in Touch</a>
         </div>
       </div>
@@ -492,6 +496,43 @@
     </div>
   </div>
 
+  <div class="cv-modal" id="cvModal" hidden>
+    <div class="cv-modal-card is-locked" role="dialog" aria-modal="true" aria-labelledby="cvModalTitle" data-lenis-prevent>
+      <div class="cv-modal-bar">
+        <span class="cv-modal-title" id="cvModalTitle">CV Preview</span>
+        <div class="cv-variants" role="group" aria-label="CV version">
+          <button type="button" class="cv-variant is-active" data-cv-variant="web-developer" aria-pressed="true">Web Developer</button>
+          <button type="button" class="cv-variant" data-cv-variant="full-stack" aria-pressed="false">Full-Stack</button>
+        </div>
+        <button type="button" class="cv-modal-close" aria-label="Close CV preview">&times;</button>
+      </div>
+      <div class="cv-modal-body" id="cvPreview" tabindex="0">
+        <div class="cv-lock" id="cvLock">
+          <div class="cv-lock-card">
+            <div class="cv-lock-icon" aria-hidden="true"><i class="fas fa-lock"></i></div>
+            <h3>Protected CV</h3>
+            <p>Enter the access token to preview the CV and download the CV package. The ZIP folder holds the CV PDF, certificate and transcript.</p>
+            <form class="cv-lock-form" id="cvUnlockForm" autocomplete="off">
+              <input type="text" id="cvTokenInput" name="cv-token" placeholder="Access token" aria-label="Access token" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
+              <button type="submit" class="btn btn-primary">Unlock</button>
+            </form>
+            <p class="cv-lock-error" id="cvLockError" role="alert" hidden></p>
+          </div>
+        </div>
+      </div>
+      <div class="cv-modal-foot">
+        <span class="cv-modal-note">ZIP package: CV PDF, certificate and transcript · A4 · selectable text</span>
+        <div class="cv-modal-actions">
+          <button type="button" class="btn btn-outline cv-modal-cancel" id="cvModalCloseBtn">Close</button>
+          <button type="button" class="btn btn-primary cv-download-btn" id="cvDownloadBtn">
+            <i class="fas fa-file-zipper" aria-hidden="true"></i>
+            Download ZIP
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="live-modal" id="liveModal" hidden>
     <div class="live-modal-card" role="dialog" aria-modal="true" aria-labelledby="liveModalUrl">
       <div class="live-modal-bar">
@@ -529,6 +570,7 @@
   <script src="js/nebula.js?v=7"></script>
   <script src="js/footer-particles.js?v=9"></script>
   <script src="js/script.js?v=39"></script>
+  <script src="js/cv.js?v=6"></script>
   <script src="js/game.js?v=17"></script>
 </body>
 </html>
