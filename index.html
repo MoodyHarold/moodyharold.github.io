@@ -35,7 +35,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
-  <link rel="stylesheet" href="style.css?v=58">
+  <link rel="stylesheet" href="style.css?v=59">
   <link rel="stylesheet" href="https://unpkg.com/lenis@1.1.18/dist/lenis.css">
   <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
@@ -511,7 +511,7 @@
           <div class="cv-lock-card">
             <div class="cv-lock-icon" aria-hidden="true"><i class="fas fa-lock"></i></div>
             <h3>Protected CV</h3>
-            <p>Enter the access token to preview the CV and download the CV package. The ZIP folder holds the CV PDF, certificate and transcript.</p>
+            <p>Enter the access token to preview the CV and download it. The PDF has 3 pages: CV, certificate and transcript. The ZIP folder holds the same files.</p>
             <form class="cv-lock-form" id="cvUnlockForm" autocomplete="off">
               <input type="text" id="cvTokenInput" name="cv-token" placeholder="Access token" aria-label="Access token" autocomplete="off" autocapitalize="characters" spellcheck="false" required>
               <button type="submit" class="btn btn-primary">Unlock</button>
@@ -521,12 +521,16 @@
         </div>
       </div>
       <div class="cv-modal-foot">
-        <span class="cv-modal-note">ZIP package: CV PDF, certificate and transcript · A4 · selectable text</span>
+        <span class="cv-modal-note">PDF: 3 pages (CV, certificate, transcript) · ZIP: same files in a folder · A4 · selectable CV text</span>
         <div class="cv-modal-actions">
           <button type="button" class="btn btn-outline cv-modal-cancel" id="cvModalCloseBtn">Close</button>
-          <button type="button" class="btn btn-primary cv-download-btn" id="cvDownloadBtn">
+          <button type="button" class="btn btn-outline cv-download-btn" id="cvDownloadBtn" data-cv-download="zip">
             <i class="fas fa-file-zipper" aria-hidden="true"></i>
             Download ZIP
+          </button>
+          <button type="button" class="btn btn-primary cv-download-btn" id="cvDownloadPdfBtn" data-cv-download="pdf">
+            <i class="fas fa-file-pdf" aria-hidden="true"></i>
+            Download PDF
           </button>
         </div>
       </div>
@@ -570,7 +574,7 @@
   <script src="js/nebula.js?v=7"></script>
   <script src="js/footer-particles.js?v=9"></script>
   <script src="js/script.js?v=39"></script>
-  <script src="js/cv.js?v=7"></script>
+  <script src="js/cv.js?v=8"></script>
   <script src="js/game.js?v=17"></script>
 </body>
 </html>

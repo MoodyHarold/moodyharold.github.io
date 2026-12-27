@@ -427,6 +427,31 @@
     return doc;
   }
 
+  function addImagePage(doc, imageBuffer, pageW, pageH) {
+    const bytes = imageBuffer instanceof Uint8Array ? imageBuffer : new Uint8Array(imageBuffer);
+    const props = doc.getImageProperties(bytes);
+    const margin = 10;
+    const maxW = pageW - margin * 2;
+    const maxH = pageH - margin * 2;
+    const scale = Math.min(maxW / props.width, maxH / props.height);
+    const w = props.width * scale;
+    const h = props.height * scale;
+    const x = (pageW - w) / 2;
+    const y = (pageH - h) / 2;
+    doc.addPage('a4', 'portrait');
+    doc.addImage(bytes, 'JPEG', x, y, w, h, undefined, 'FAST');
+  }
+
+  // CV page first, then the certificate and transcript as full pages.
+  function buildCvPackagePdf(jsPDF, variantKey, certificate, transcript) {
+    const doc = buildCvPdf(jsPDF, variantKey);
+    const pageW = doc.internal.pageSize.getWidth();
+    const pageH = doc.internal.pageSize.getHeight();
+    addImagePage(doc, certificate, pageW, pageH);
+    addImagePage(doc, transcript, pageW, pageH);
+    return doc;
+  }
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, ch => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
@@ -517,7 +542,7 @@
       </div>`;
   }
 
-  window.MHCV = { buildCvPdf, renderPreviewHtml, variants: CV_VARIANT_ORDER };
+  window.MHCV = { buildCvPdf, buildCvPackagePdf, renderPreviewHtml, variants: CV_VARIANT_ORDER };
 
   function initCv() {
     const downloadButtons = [...document.querySelectorAll('.cv-download-btn')];
@@ -716,29 +741,41 @@
         busy = true;
         const original = button.innerHTML;
         const variant = getCvVariant(currentVariant);
+        const asPdf = button.dataset.cvDownload === 'pdf';
 
         downloadButtons.forEach(btn => {
           btn.disabled = true;
           btn.setAttribute('aria-busy', 'true');
         });
-        button.textContent = 'Preparing ZIP…';
+        button.textContent = asPdf ? 'Preparing PDF…' : 'Preparing ZIP…';
 
         try {
-          const [jsPDF, JSZip] = await Promise.all([loadJsPdf(), loadJsZip()]);
-          const [certificate, transcript] = await Promise.all([
-            fetchBinary(CERT_PATH),
-            fetchBinary(TRANSCRIPT_PATH),
-          ]);
-          const doc = buildCvPdf(jsPDF, currentVariant);
-          const folderName = variant.file.replace(/\.pdf$/i, '');
-          const zip = new JSZip();
-          const folder = zip.folder(folderName);
-          folder.file(variant.file, doc.output('arraybuffer'));
-          folder.file('certificate.jpg', certificate);
-          folder.file('transcript.jpg', transcript);
-          const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
-          downloadBlob(blob, folderName + '.zip');
-          showToast(`${variant.label} CV package saved as ZIP.`);
+          if (asPdf) {
+            const jsPDF = await loadJsPdf();
+            const [certificate, transcript] = await Promise.all([
+              fetchBinary(CERT_PATH),
+              fetchBinary(TRANSCRIPT_PATH),
+            ]);
+            const doc = buildCvPackagePdf(jsPDF, currentVariant, certificate, transcript);
+            downloadBlob(doc.output('blob'), variant.file.replace(/\.pdf$/i, '-Package.pdf'));
+            showToast(`${variant.label} CV saved as a 3-page PDF.`);
+          } else {
+            const [jsPDF, JSZip] = await Promise.all([loadJsPdf(), loadJsZip()]);
+            const [certificate, transcript] = await Promise.all([
+              fetchBinary(CERT_PATH),
+              fetchBinary(TRANSCRIPT_PATH),
+            ]);
+            const doc = buildCvPdf(jsPDF, currentVariant);
+            const folderName = variant.file.replace(/\.pdf$/i, '');
+            const zip = new JSZip();
+            const folder = zip.folder(folderName);
+            folder.file(variant.file, doc.output('arraybuffer'));
+            folder.file('certificate.jpg', certificate);
+            folder.file('transcript.jpg', transcript);
+            const blob = await zip.generateAsync({ type: 'blob', compression: 'DEFLATE' });
+            downloadBlob(blob, folderName + '.zip');
+            showToast(`${variant.label} CV package saved as ZIP.`);
+          }
         } catch (error) {
           console.error('CV download failed:', error);
           showToast((error && error.userMessage) || 'Could not create the CV package. Please try again.');
